@@ -111,3 +111,44 @@ script EventScript_GiveStarterKit {
     msgbox("PROF. BIRCH: You received your partner,\nthe NATIONAL POKéDEX, RUNNING SHOES,\la BICYCLE, 10 POKé BALLS, and ¥3000!\pWalk north out of LITTLEROOT TOWN to\nenter the SAFARI ZONE!", MSGBOX_DEFAULT)
     return
 }
+
+script LittlerootTown_ProfessorBirchsLab_EventScript_Birch {
+    lock
+    faceplayer
+    if (flag(FLAG_SYS_POKEMON_GET)) {
+        msgbox("PROF. BIRCH: Head north out of town to\nenter the SAFARI ZONE and fill your\lPOKéPEDIA!", MSGBOX_DEFAULT)
+    } else {
+        msgbox("PROF. BIRCH: Go ahead and pick one of\nthe three POKé BALLS on the table!", MSGBOX_DEFAULT)
+    }
+    release
+    end
+}
+
+script LittlerootTown_ProfessorBirchsLab_EventScript_Aide {
+    msgbox("AIDE: Catching any POKéMON automatically\nregisters its entire evolution line!", MSGBOX_NPC)
+    end
+}
+
+script LittlerootTown_ProfessorBirchsLab_EventScript_Rival {
+    end
+}
+
+script LittlerootTown_ProfessorBirchsLab_EventScript_Machine {
+    msgbox("It's a POKéMON research analyzer.", MSGBOX_SIGN)
+    end
+}
+
+script LittlerootTown_ProfessorBirchsLab_EventScript_Book {
+    msgbox("A thick encyclopedia covering all\n386 KANTO, JOHTO, and HOENN POKéMON!", MSGBOX_SIGN)
+    end
+}
+
+script LittlerootTown_ProfessorBirchsLab_EventScript_Bookshelf {
+    msgbox("Shelves packed with POKé BALL guides\nand SAFARI ZONE field notes.", MSGBOX_SIGN)
+    end
+}
+
+script LittlerootTown_ProfessorBirchsLab_EventScript_PC {
+    msgbox("PROF. BIRCH's research PC is running.", MSGBOX_SIGN)
+    end
+}
