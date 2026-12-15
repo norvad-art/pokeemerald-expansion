@@ -994,4 +994,3 @@ LittlerootTown_ProfessorBirchsLab_Text_ScottAboardSSTidalCall:
 	.string "… … … … … Click!$"
 
 
-.include "data/maps/LittlerootTown_ProfessorBirchsLab/custom_lab.inc"

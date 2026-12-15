@@ -152,3 +152,7 @@ script LittlerootTown_ProfessorBirchsLab_EventScript_PC {
     msgbox("PROF. BIRCH's research PC is running.", MSGBOX_SIGN)
     end
 }
+
+raw `
+.include "data/maps/LittlerootTown_ProfessorBirchsLab/og_scripts.inc"
+`

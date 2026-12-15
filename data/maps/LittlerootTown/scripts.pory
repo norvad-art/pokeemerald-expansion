@@ -88,3 +88,7 @@ script LittlerootTown_EventScript_GiveRunningShoesTrigger4 {
 script LittlerootTown_EventScript_GiveRunningShoesTrigger5 {
     end
 }
+
+raw `
+.include "data/maps/LittlerootTown/og_scripts.inc"
+`
