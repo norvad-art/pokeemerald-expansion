@@ -28,6 +28,12 @@ jobs:
           restore-keys: |
             pokeemerald-build-
 
+      - name: Compile Poryscript Files
+        run: |
+          find data/maps -name "*.pory" | while read -r file; do
+            ./tools/poryscript/poryscript -i "$file" -o "${file%.pory}.inc" -fc tools/poryscript/font_config.json -cc tools/poryscript/command_config.json
+          done            
+
       - name: Build ROM
         run: make -j$(nproc) || make -j1
 
