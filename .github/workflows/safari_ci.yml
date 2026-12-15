@@ -29,7 +29,7 @@ jobs:
             pokeemerald-build-
 
       - name: Build ROM
-        run: make -j$(nproc)
+        run: make -j$(nproc) || make -j1
 
       - name: Run Headless mGBA Smoke Test
         env:
