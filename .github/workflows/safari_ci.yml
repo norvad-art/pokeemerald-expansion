@@ -19,14 +19,14 @@ jobs:
       - name: Install Poryscript
         run: |
           mkdir -p tools/poryscript
-          curl -L https://github.com -o poryscript.zip
+          curl -L https://github.com/huderlem/poryscript/releases/download/3.6.1/poryscript-linux.zip -o poryscript.zip
           unzip -o poryscript.zip -d tools/poryscript
           chmod +x tools/poryscript/poryscript
           rm poryscript.zip
 
       - name: Build agbcc
         run: |
-          git clone --depth 1 https://github.com /tmp/agbcc
+          git clone --depth 1 https://github.com/pret/agbcc.git /tmp/agbcc
           cd /tmp/agbcc && ./build.sh && ./install.sh "$GITHUB_WORKSPACE"
 
       - name: Build ROM
@@ -40,5 +40,5 @@ jobs:
       - name: Upload Compiled ROM
         uses: actions/upload-artifact@v4
         with:
-          name: pokepedia-rom
+          name: safari-rom
           path: pokeemerald.gba
