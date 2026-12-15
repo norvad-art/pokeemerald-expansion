@@ -1,0 +1,44 @@
+name: Build and Test Safari ROM
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      - name: Install Dependencies & mGBA
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential binutils-arm-none-eabi gcc-arm-none-eabi libnewlib-arm-none-eabi libpng-dev mgba-sdl xvfb unzip curl
+
+      - name: Install Poryscript
+        run: |
+          mkdir -p tools/poryscript
+          curl -L https://github.com -o poryscript.zip
+          unzip -o poryscript.zip -d tools/poryscript
+          chmod +x tools/poryscript/poryscript
+          rm poryscript.zip
+
+      - name: Build agbcc
+        run: |
+          git clone --depth 1 https://github.com /tmp/agbcc
+          cd /tmp/agbcc && ./build.sh && ./install.sh "$GITHUB_WORKSPACE"
+
+      - name: Build ROM
+        run: make -j$(nproc)
+
+      - name: Run Headless mGBA Smoke Test
+        env:
+          SDL_AUDIODRIVER: dummy
+        run: xvfb-run -a mgba-sdl --script tests/ci_test.lua pokeemerald.gba
+
+      - name: Upload Compiled ROM
+        uses: actions/upload-artifact@v4
+        with:
+          name: pokepedia-rom
+          path: pokeemerald.gba
