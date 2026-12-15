@@ -13,6 +13,15 @@ mapscripts LittlerootTown_MapScripts {
     }
 }
 
+script LittlerootTown_EventScript_WarpToSafari {
+    lockall
+    playse(SE_EXIT)
+    warp(MAP_ROUTE121_SAFARI_ZONE_ENTRANCE, 2)
+    waitstate
+    releaseall
+    end
+}
+
 raw `
 .include "data/maps/LittlerootTown/og_scripts.inc"
 `
