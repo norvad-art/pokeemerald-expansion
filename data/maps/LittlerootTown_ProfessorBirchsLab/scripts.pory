@@ -8,7 +8,7 @@ script EventScript_LabWelcome {
     lockall
     setvar(VAR_TEMP_0, 1)
     setvar(VAR_LITTLEROOT_INTRO_STATE, 7)
-    setvar(VAR_LITTLEROOT_TOWN_STATE, 3)
+    setvar(VAR_LITTLEROOT_TOWN_STATE, 5)
     setflag(FLAG_RESCUED_BIRCH)
     setflag(FLAG_HIDE_ROUTE_101_BIRCH_ZIGZAGOON_BATTLE)
     clearflag(FLAG_HIDE_LITTLEROOT_TOWN_BIRCHS_LAB_BIRCH)
@@ -106,7 +106,7 @@ script EventScript_GiveStarterKit {
     additem(ITEM_MACH_BIKE, 1)
     additem(ITEM_POKE_BALL, 10)
     addmoney(3000)
-    setvar(VAR_LITTLEROOT_TOWN_STATE, 4)
+    setvar(VAR_LITTLEROOT_TOWN_STATE, 5)
     waitfanfare
     msgbox("PROF. BIRCH: You received your partner,\nthe NATIONAL POKéDEX, RUNNING SHOES,\la BICYCLE, 10 POKé BALLS, and ¥3000!\pWalk north out of LITTLEROOT TOWN to\nenter the SAFARI ZONE!", MSGBOX_DEFAULT)
     return
