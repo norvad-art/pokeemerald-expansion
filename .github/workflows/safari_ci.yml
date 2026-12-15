@@ -17,7 +17,7 @@ jobs:
       - name: Link Prebuilt Tools
         run: |
           mkdir -p tools/poryscript
-          cp /opt/poryscript/poryscript tools/poryscript/poryscript
+          cp -r /opt/poryscript/* tools/poryscript/
           cd /opt/agbcc && ./install.sh "$GITHUB_WORKSPACE"
 
       - name: Restore Build Cache
