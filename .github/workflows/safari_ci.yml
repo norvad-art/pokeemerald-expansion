@@ -5,27 +5,28 @@ on:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/${{ github.repository_owner }}/pokeemerald-ci:latest
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v4
 
-      - name: Install Dependencies & mGBA
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential binutils-arm-none-eabi gcc-arm-none-eabi libnewlib-arm-none-eabi libpng-dev mgba-sdl xvfb unzip curl
-
-      - name: Install Poryscript
+      - name: Link Prebuilt Tools
         run: |
           mkdir -p tools/poryscript
-          curl -L https://github.com/huderlem/poryscript/releases/download/3.6.1/poryscript-linux.zip -o poryscript.zip
-          unzip -o poryscript.zip -d tools/poryscript
-          chmod +x tools/poryscript/poryscript
-          rm poryscript.zip
+          cp /opt/poryscript/poryscript tools/poryscript/poryscript
+          cd /opt/agbcc && ./install.sh "$GITHUB_WORKSPACE"
 
-      - name: Build agbcc
-        run: |
-          git clone --depth 1 https://github.com/pret/agbcc.git /tmp/agbcc
-          cd /tmp/agbcc && ./build.sh && ./install.sh "$GITHUB_WORKSPACE"
+      - name: Restore Build Cache
+        uses: actions/cache@v4
+        with:
+          path: build
+          key: pokeemerald-build-${{ hashFiles('include/**', 'src/**', 'data/**') }}
+          restore-keys: |
+            pokeemerald-build-
 
       - name: Build ROM
         run: make -j$(nproc)
@@ -33,7 +34,7 @@ jobs:
       - name: Run Headless mGBA Smoke Test
         env:
           SDL_AUDIODRIVER: dummy
-        run: xvfb-run -a mgba-sdl --script tests/ci_test.lua pokeemerald.gba
+        run: xvfb-run -a mgba-sdl --fast-forward --script tests/ci_test.lua pokeemerald.gba
 
       - name: Upload Compiled ROM
         uses: actions/upload-artifact@v4
