@@ -1,0 +1,113 @@
+mapscripts LittlerootTown_ProfessorBirchsLab_MapScripts {
+    MAP_SCRIPT_ON_FRAME_TABLE [
+        VAR_TEMP_0, 0: EventScript_LabWelcome
+    ]
+}
+
+script EventScript_LabWelcome {
+    lockall
+    setvar(VAR_TEMP_0, 1)
+    setvar(VAR_LITTLEROOT_INTRO_STATE, 7)
+    setvar(VAR_LITTLEROOT_TOWN_STATE, 3)
+    setflag(FLAG_RESCUED_BIRCH)
+    setflag(FLAG_HIDE_ROUTE_101_BIRCH_ZIGZAGOON_BATTLE)
+    clearflag(FLAG_HIDE_LITTLEROOT_TOWN_BIRCHS_LAB_BIRCH)
+    msgbox("PROF. BIRCH: Welcome, {PLAYER}!\nPick a partner POKéMON from the table\lto start your SAFARI POKéPEDIA!", MSGBOX_DEFAULT)
+    releaseall
+    end
+}
+
+script EventScript_StarterBulbasaur {
+    lock
+    faceplayer
+    if (flag(FLAG_SYS_POKEMON_GET)) {
+        msgbox("You already chose your partner!", MSGBOX_DEFAULT)
+        release
+        end
+    }
+    showmonpic(SPECIES_BULBASAUR, 10, 3)
+    playmoncry(SPECIES_BULBASAUR, CRY_MODE_NORMAL)
+    msgbox("Choose BULBASAUR as your partner?", MSGBOX_YESNO)
+    hidemonpic
+    if (var(VAR_RESULT) == YES) {
+        givemon(SPECIES_BULBASAUR, 5, ITEM_NONE)
+        setseenmon(SPECIES_BULBASAUR)
+        setcaughtmon(SPECIES_BULBASAUR)
+        setseenmon(SPECIES_IVYSAUR)
+        setcaughtmon(SPECIES_IVYSAUR)
+        setseenmon(SPECIES_VENUSAUR)
+        setcaughtmon(SPECIES_VENUSAUR)
+        call(EventScript_GiveStarterKit)
+    }
+    release
+    end
+}
+
+script EventScript_StarterCharmander {
+    lock
+    faceplayer
+    if (flag(FLAG_SYS_POKEMON_GET)) {
+        msgbox("You already chose your partner!", MSGBOX_DEFAULT)
+        release
+        end
+    }
+    showmonpic(SPECIES_CHARMANDER, 10, 3)
+    playmoncry(SPECIES_CHARMANDER, CRY_MODE_NORMAL)
+    msgbox("Choose CHARMANDER as your partner?", MSGBOX_YESNO)
+    hidemonpic
+    if (var(VAR_RESULT) == YES) {
+        givemon(SPECIES_CHARMANDER, 5, ITEM_NONE)
+        setseenmon(SPECIES_CHARMANDER)
+        setcaughtmon(SPECIES_CHARMANDER)
+        setseenmon(SPECIES_CHARMELEON)
+        setcaughtmon(SPECIES_CHARMELEON)
+        setseenmon(SPECIES_CHARIZARD)
+        setcaughtmon(SPECIES_CHARIZARD)
+        call(EventScript_GiveStarterKit)
+    }
+    release
+    end
+}
+
+script EventScript_StarterSquirtle {
+    lock
+    faceplayer
+    if (flag(FLAG_SYS_POKEMON_GET)) {
+        msgbox("You already chose your partner!", MSGBOX_DEFAULT)
+        release
+        end
+    }
+    showmonpic(SPECIES_SQUIRTLE, 10, 3)
+    playmoncry(SPECIES_SQUIRTLE, CRY_MODE_NORMAL)
+    msgbox("Choose SQUIRTLE as your partner?", MSGBOX_YESNO)
+    hidemonpic
+    if (var(VAR_RESULT) == YES) {
+        givemon(SPECIES_SQUIRTLE, 5, ITEM_NONE)
+        setseenmon(SPECIES_SQUIRTLE)
+        setcaughtmon(SPECIES_SQUIRTLE)
+        setseenmon(SPECIES_WARTORTLE)
+        setcaughtmon(SPECIES_WARTORTLE)
+        setseenmon(SPECIES_BLASTOISE)
+        setcaughtmon(SPECIES_BLASTOISE)
+        call(EventScript_GiveStarterKit)
+    }
+    release
+    end
+}
+
+script EventScript_GiveStarterKit {
+    removeobject(VAR_LAST_TALKED)
+    playfanfare(MUS_OBTAIN_ITEM)
+    setflag(FLAG_SYS_POKEMON_GET)
+    setflag(FLAG_SYS_POKEDEX_GET)
+    setflag(FLAG_SYS_NATIONAL_DEX)
+    setflag(FLAG_SYS_B_DASH)
+    special(EnableNationalPokedex)
+    additem(ITEM_MACH_BIKE, 1)
+    additem(ITEM_POKE_BALL, 10)
+    addmoney(3000)
+    setvar(VAR_LITTLEROOT_TOWN_STATE, 4)
+    waitfanfare
+    msgbox("PROF. BIRCH: You received your partner,\nthe NATIONAL POKéDEX, RUNNING SHOES,\la BICYCLE, 10 POKé BALLS, and ¥3000!\pWalk north out of LITTLEROOT TOWN to\nenter the SAFARI ZONE!", MSGBOX_DEFAULT)
+    return
+}

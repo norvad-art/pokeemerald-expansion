@@ -1,0 +1,13 @@
+mapscripts LittlerootTown_MapScripts {
+    MAP_SCRIPT_ON_LOAD {
+        setvar(VAR_LITTLEROOT_INTRO_STATE, 7)
+        setflag(FLAG_RESCUED_BIRCH)
+        setflag(FLAG_HIDE_ROUTE_101_BIRCH_ZIGZAGOON_BATTLE)
+        clearflag(FLAG_HIDE_LITTLEROOT_TOWN_BIRCHS_LAB_BIRCH)
+        if (flag(FLAG_SYS_POKEMON_GET)) {
+            setvar(VAR_LITTLEROOT_TOWN_STATE, 4)
+        } else {
+            setvar(VAR_LITTLEROOT_TOWN_STATE, 3)
+        }
+    }
+}
