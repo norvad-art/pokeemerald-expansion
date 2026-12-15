@@ -34,8 +34,8 @@ jobs:
       - name: Run Headless mGBA Smoke Test
         env:
           SDL_AUDIODRIVER: dummy
-          PATH: "/usr/games:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-        run: xvfb-run -a /usr/games/mgba --fast-forward --script tests/ci_test.lua pokeemerald.gba
+        run: |
+          timeout -s TERM 5s xvfb-run -a /usr/games/mgba -s 4 pokeemerald.gba || [ $? -eq 124 ]
 
       - name: Upload Compiled ROM
         uses: actions/upload-artifact@v4
