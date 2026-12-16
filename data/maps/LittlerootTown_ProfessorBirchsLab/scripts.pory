@@ -1,7 +1,13 @@
 mapscripts LittlerootTown_ProfessorBirchsLab_MapScripts {
+    MAP_SCRIPT_ON_TRANSITION: LittlerootTown_ProfessorBirchsLab_OnTransition
     MAP_SCRIPT_ON_FRAME_TABLE [
         VAR_TEMP_0, 0: EventScript_LabWelcome
     ]
+}
+
+script LittlerootTown_ProfessorBirchsLab_OnTransition {
+    clearflag(FLAG_HIDE_LITTLEROOT_TOWN_BIRCHS_LAB_BIRCH)
+    end
 }
 
 script EventScript_LabWelcome {
@@ -11,7 +17,6 @@ script EventScript_LabWelcome {
     setvar(VAR_LITTLEROOT_TOWN_STATE, 5)
     setflag(FLAG_RESCUED_BIRCH)
     setflag(FLAG_HIDE_ROUTE_101_BIRCH_ZIGZAGOON_BATTLE)
-    clearflag(FLAG_HIDE_LITTLEROOT_TOWN_BIRCHS_LAB_BIRCH)
     msgbox("PROF. BIRCH: Welcome, {PLAYER}!\nPick a partner POKéMON from the table\lto start your SAFARI POKéPEDIA!", MSGBOX_DEFAULT)
     releaseall
     end
