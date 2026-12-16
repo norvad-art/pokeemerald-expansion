@@ -4567,7 +4567,7 @@ s8 GetSetPokedexFlag(enum NationalDexOrder nationalDexNo, u8 caseID)
         gSaveBlock1Ptr->dexCaught[index] |= mask;
         gSaveBlock1Ptr->dexSeen[index] |= mask;
         {
-            enum Species species = NationalPokedexNumToSpecies(nationalDexNo);
+            enum Species species = NationalPokedexNumToSpecies(nationalDexNo + 1);
             if (species != SPECIES_NONE)
             {
                 enum Species rootSpecies = GetRootEvolutionSpecies(species);
