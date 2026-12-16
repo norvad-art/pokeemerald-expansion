@@ -1,0 +1,8 @@
+script SafariZone_Southwest_EventScript_AreaMapSign {
+    msgbox("SAFARI ZONE - SOUTHWEST AREA\nNorth: Northwest Area (Mach Bike)\lEast: South Area (Entrance)", MSGBOX_SIGN)
+    end
+}
+
+raw `
+.include "data/maps/SafariZone_Southwest/og_scripts.inc"
+`

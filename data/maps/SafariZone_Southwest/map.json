@@ -4,7 +4,7 @@
   "layout": "LAYOUT_SAFARI_ZONE_SOUTHWEST",
   "music": "MUS_SAFARI_ZONE",
   "region": "REGION_HOENN",
-  "region_map_section": "MAPSEC_SAFARI_ZONE",
+  "region_map_section": "MAPSEC_SAFARI_ZONE_SOUTHWEST",
   "requires_flash": false,
   "weather": "WEATHER_NONE",
   "map_type": "MAP_TYPE_ROUTE",
@@ -71,6 +71,14 @@
       "elevation": 3,
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
       "script": "SafariZone_Southwest_EventScript_RestHouseSign"
+    },
+    {
+      "type": "sign",
+      "x": 27,
+      "y": 7,
+      "elevation": 3,
+      "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
+      "script": "SafariZone_Southwest_EventScript_AreaMapSign"
     }
   ]
 }

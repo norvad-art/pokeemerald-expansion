@@ -4,7 +4,7 @@
   "layout": "LAYOUT_SAFARI_ZONE_SOUTHEAST",
   "music": "MUS_SAFARI_ZONE",
   "region": "REGION_HOENN",
-  "region_map_section": "MAPSEC_SAFARI_ZONE",
+  "region_map_section": "MAPSEC_SAFARI_ZONE_SOUTHEAST",
   "requires_flash": false,
   "weather": "WEATHER_NONE",
   "map_type": "MAP_TYPE_ROUTE",
@@ -110,6 +110,14 @@
       "elevation": 0,
       "item": "ITEM_FULL_RESTORE",
       "flag": "FLAG_HIDDEN_ITEM_SAFARI_ZONE_SOUTH_EAST_FULL_RESTORE"
+    },
+    {
+      "type": "sign",
+      "x": 10,
+      "y": 16,
+      "elevation": 3,
+      "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
+      "script": "SafariZone_Southeast_EventScript_AreaMapSign"
     }
   ]
 }

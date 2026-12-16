@@ -4,7 +4,7 @@
   "layout": "LAYOUT_SAFARI_ZONE_NORTHWEST",
   "music": "MUS_SAFARI_ZONE",
   "region": "REGION_HOENN",
-  "region_map_section": "MAPSEC_SAFARI_ZONE",
+  "region_map_section": "MAPSEC_SAFARI_ZONE_NORTHWEST",
   "requires_flash": false,
   "weather": "WEATHER_NONE",
   "map_type": "MAP_TYPE_ROUTE",
@@ -55,5 +55,14 @@
   ],
   "warp_events": [],
   "coord_events": [],
-  "bg_events": []
+  "bg_events": [
+    {
+      "type": "sign",
+      "x": 10,
+      "y": 8,
+      "elevation": 5,
+      "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
+      "script": "SafariZone_Northwest_EventScript_AreaMapSign"
+    }
+  ]
 }
