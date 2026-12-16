@@ -1,0 +1,55 @@
+mapscripts Route121_SafariZoneEntrance_MapScripts {
+    MAP_SCRIPT_ON_FRAME_TABLE [
+        VAR_SAFARI_WARP_STATE, SAFARI_WARP_MANUAL_EXIT: Route121_SafariZoneEntrance_EventScript_ExitSafariZone
+        VAR_SAFARI_WARP_STATE, SAFARI_WARP_NO_STEPS: Route121_SafariZoneEntrance_EventScript_ExitSafariZone
+        VAR_SAFARI_WARP_STATE, SAFARI_WARP_NO_BALLS: Route121_SafariZoneEntrance_EventScript_ExitSafariZone
+        VAR_SAFARI_WARP_STATE, SAFARI_WARP_NO_BALLS_MID_BATTLE: Route121_SafariZoneEntrance_EventScript_ExitSafariZone
+        VAR_SAFARI_WARP_STATE, SAFARI_WARP_RETIRING: Route121_SafariZoneEntrance_EventScript_ExitSafariZone
+        VAR_SAFARI_WARP_STATE, SAFARI_WARP_WHITEOUT: Route121_SafariZoneEntrance_EventScript_ExitSafariZone
+    ]
+}
+
+script Route121_SafariZoneEntrance_EventScript_EntranceCounterTrigger {
+    lockall
+    applymovement(LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterUp)
+    waitmovement(0)
+    msgbox("Welcome to the SAFARI ZONE!\nAdmission is completely free!\pWould you like to enter and catch\nas many POKéMON as you want?", MSGBOX_YESNO)
+    if (var(VAR_RESULT) == YES) {
+        goto(Route121_SafariZoneEntrance_EventScript_TryEnterSafariZone)
+    }
+    msgbox("Please come again another time!", MSGBOX_DEFAULT)
+    goto(Route121_SafariZoneEntrance_EventScript_MovePlayerBackFromCounter)
+}
+
+script Route121_SafariZoneEntrance_EventScript_TryEnterSafariZone {
+    checkitem(ITEM_POKEBLOCK_CASE)
+    if (var(VAR_RESULT) == 0) {
+        goto(Route121_SafariZoneEntrance_EventScript_NoPokeblockCase)
+    }
+    call(Route121_SafariZoneEntrance_EventScript_CheckHasRoomForPokemon)
+    msgbox(Route121_SafariZoneEntrance_Text_HereAreYourSafariBalls, MSGBOX_DEFAULT)
+    playfanfare(MUS_OBTAIN_ITEM)
+    message(Route121_SafariZoneEntrance_Text_Received30SafariBalls)
+    waitfanfare
+    msgbox(Route121_SafariZoneEntrance_Text_PleaseEnjoyYourself, MSGBOX_DEFAULT)
+    closemessage
+    applymovement(LOCALID_PLAYER, Route121_SafariZoneEntrance_Movement_EnterSafariZone)
+    waitmovement(0)
+    safari_enter(SAFARI_EVENT_HOENN)
+    clearflag(FLAG_GOOD_LUCK_SAFARI_ZONE)
+    warp(MAP_SAFARI_ZONE_SOUTH, 32, 33)
+    waitstate
+    end
+}
+
+script Route121_SafariZoneEntrance_EventScript_MovePlayerBackFromCounter {
+    closemessage
+    applymovement(LOCALID_PLAYER, Route121_SafariZoneEntrance_Movement_BackAwayFromCounter)
+    waitmovement(0)
+    releaseall
+    end
+}
+
+raw `
+.include "data/maps/Route121_SafariZoneEntrance/og_scripts.inc"
+`
