@@ -44,6 +44,9 @@
 #include "constants/metatile_behaviors.h"
 #include "constants/songs.h"
 #include "constants/trainer_hill.h"
+#include "pokedex.h"
+
+extern const u8 EventScript_BirchPokedexMilestoneGrant[];
 
 static EWRAM_DATA u8 sWildEncounterImmunitySteps = 0;
 static EWRAM_DATA u16 sPrevMetatileBehavior = 0;
@@ -177,6 +180,12 @@ int ProcessPlayerFieldInput(struct FieldInput *input)
 
     if (TryRunOnFrameMapScript() == TRUE)
         return TRUE;
+
+    if (GetPendingPokedexGrantYen() > 0)
+    {
+        ScriptContext_SetupScript(EventScript_BirchPokedexMilestoneGrant);
+        return TRUE;
+    }
 
     if (input->pressedBButton && TrySetupDiveEmergeScript() == TRUE)
         return TRUE;
