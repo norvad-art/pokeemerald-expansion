@@ -1,0 +1,10 @@
+script EventScript_BirchPokedexMilestoneGrant {
+    lock
+    callnative(ClaimPendingPokedexGrant)
+    playse(SE_DING_DONG)
+    waitse
+    msgbox(format("POKéNAV — PROF. BIRCH:\nGreat work, {PLAYER}! You've registered {STR_VAR_1} species in the PokéDEX!\pA research grant of ¥{STR_VAR_2} has been transferred to your account!"), MSGBOX_DEFAULT)
+    closemessage
+    release
+    end
+}
