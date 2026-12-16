@@ -4487,6 +4487,61 @@ static u8* ConvertMeasurementToMetricString(u32 num, u32* index)
     return string;
 }
 
+static void SetSingleSpeciesPokedexCaught(enum Species species)
+{
+    enum NationalDexOrder natDexNum = SpeciesToNationalPokedexNum(species);
+    u32 index, bit, mask;
+
+    if (natDexNum == NATIONAL_DEX_NONE || natDexNum > NATIONAL_DEX_COUNT)
+        return;
+
+    natDexNum--;
+    index = natDexNum / 8;
+    bit = natDexNum % 8;
+    mask = 1 << bit;
+
+    gSaveBlock1Ptr->dexSeen[index] |= mask;
+    gSaveBlock1Ptr->dexCaught[index] |= mask;
+}
+
+static enum Species GetRootEvolutionSpecies(enum Species species)
+{
+    enum Species preEvo;
+    u8 safety = 0;
+
+    while (safety < 10)
+    {
+        preEvo = GetSpeciesPreEvolution(species);
+        if (preEvo == SPECIES_NONE || preEvo == species)
+            break;
+        species = preEvo;
+        safety++;
+    }
+    return species;
+}
+
+static void SetEvolutionBranchCaught(enum Species species, u8 depth)
+{
+    const struct Evolution *evolutions;
+    u8 i;
+
+    if (species == SPECIES_NONE || species >= NUM_SPECIES || depth > 10)
+        return;
+
+    SetSingleSpeciesPokedexCaught(species);
+
+    evolutions = GetSpeciesEvolutions(species);
+    if (evolutions == NULL)
+        return;
+
+    for (i = 0; evolutions[i].method != EVOLUTIONS_END; i++)
+    {
+        if (evolutions[i].targetSpecies != SPECIES_NONE && evolutions[i].targetSpecies != species)
+            SetEvolutionBranchCaught(evolutions[i].targetSpecies, depth + 1);
+    }
+}
+
+
 s8 GetSetPokedexFlag(enum NationalDexOrder nationalDexNo, u8 caseID)
 {
     u32 index, bit, mask;
@@ -4510,6 +4565,15 @@ s8 GetSetPokedexFlag(enum NationalDexOrder nationalDexNo, u8 caseID)
         break;
     case FLAG_SET_CAUGHT:
         gSaveBlock1Ptr->dexCaught[index] |= mask;
+        gSaveBlock1Ptr->dexSeen[index] |= mask;
+        {
+            enum Species species = NationalPokedexNumToSpecies(nationalDexNo);
+            if (species != SPECIES_NONE)
+            {
+                enum Species rootSpecies = GetRootEvolutionSpecies(species);
+                SetEvolutionBranchCaught(rootSpecies, 0);
+            }
+        }
         break;
     }
 
