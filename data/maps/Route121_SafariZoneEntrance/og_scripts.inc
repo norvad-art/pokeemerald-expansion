@@ -1,4 +1,4 @@
-Route121_SafariZoneEntrance_MapScripts::
+Old_Route121_SafariZoneEntrance_MapScripts::
 	map_script MAP_SCRIPT_ON_FRAME_TABLE, Route121_SafariZoneEntrance_OnFrame
 	.byte 0
 
@@ -48,7 +48,7 @@ Route121_SafariZoneEntrance_EventScript_FirstTimeInfo::
 	release
 	end
 
-Route121_SafariZoneEntrance_EventScript_EntranceCounterTrigger::
+Old_Route121_SafariZoneEntrance_EventScript_EntranceCounterTrigger::
 	lockall
 	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterUp
 	waitmovement 0
@@ -59,7 +59,7 @@ Route121_SafariZoneEntrance_EventScript_EntranceCounterTrigger::
 	goto Route121_SafariZoneEntrance_EventScript_MovePlayerBackFromCounter
 	end
 
-Route121_SafariZoneEntrance_EventScript_TryEnterSafariZone::
+Old_Route121_SafariZoneEntrance_EventScript_TryEnterSafariZone::
 	checkitem ITEM_POKEBLOCK_CASE
 	goto_if_eq VAR_RESULT, 0, Route121_SafariZoneEntrance_EventScript_NoPokeblockCase
 	call Route121_SafariZoneEntrance_EventScript_CheckHasRoomForPokemon
@@ -106,7 +106,7 @@ Route121_SafariZoneEntrance_EventScript_NotEnoughMoney::
 	goto Route121_SafariZoneEntrance_EventScript_MovePlayerBackFromCounter
 	end
 
-Route121_SafariZoneEntrance_EventScript_MovePlayerBackFromCounter::
+Old_Route121_SafariZoneEntrance_EventScript_MovePlayerBackFromCounter::
 	closemessage
 	hidemoneybox
 	applymovement LOCALID_PLAYER, Route121_SafariZoneEntrance_Movement_BackAwayFromCounter
