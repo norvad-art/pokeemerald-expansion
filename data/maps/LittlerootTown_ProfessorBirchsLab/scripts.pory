@@ -108,13 +108,23 @@ script EventScript_GiveStarterKit {
     setflag(FLAG_SYS_POKEDEX_GET)
     setflag(FLAG_SYS_NATIONAL_DEX)
     setflag(FLAG_SYS_B_DASH)
+    setflag(FLAG_SYS_GAME_CLEAR) // Unlocks Northeast & Southeast Safari Zone expansion areas
+    setflag(FLAG_BADGE03_GET) // Unlocks overworld Rock Smash
+    setflag(FLAG_BADGE05_GET) // Unlocks overworld Surf
     special(EnableNationalPokedex)
+    additem(ITEM_POKEBLOCK_CASE, 1)
     additem(ITEM_MACH_BIKE, 1)
+    additem(ITEM_ACRO_BIKE, 1)
+    additem(ITEM_OLD_ROD, 1)
+    additem(ITEM_GOOD_ROD, 1)
+    additem(ITEM_SUPER_ROD, 1)
+    additem(ITEM_HM_SURF, 1)
+    additem(ITEM_HM_ROCK_SMASH, 1)
     additem(ITEM_POKE_BALL, 10)
     addmoney(3000)
     setvar(VAR_LITTLEROOT_TOWN_STATE, 5)
     waitfanfare
-    msgbox("PROF. BIRCH: You received your partner,\nthe NATIONAL POKéDEX, RUNNING SHOES,\la BICYCLE, 10 POKé BALLS, and ¥3000!\pWalk north out of LITTLEROOT TOWN to\nenter the SAFARI ZONE!", MSGBOX_DEFAULT)
+    msgbox("PROF. BIRCH: You received your partner,\nthe NATIONAL POKéDEX, POKéBLOCK CASE,\lRUNNING SHOES, BIKES, RODS, HMs,\l10 POKé BALLS, and ¥3000!\pWalk north out of LITTLEROOT TOWN to\nenter the SAFARI ZONE!", MSGBOX_DEFAULT)
     return
 }
 
