@@ -458,8 +458,48 @@
     },
     {
       "id": "MAPSEC_SAFARI_ZONE",
-      "name": "SAFARI ZONE",
+      "name": "SAFARI ZONE SOUTH",
       "x": 16,
+      "y": 2,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_SAFARI_ZONE_NORTHWEST",
+      "name": "SAFARI ZONE NW",
+      "x": 15,
+      "y": 1,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_SAFARI_ZONE_NORTH",
+      "name": "SAFARI ZONE NORTH",
+      "x": 16,
+      "y": 1,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_SAFARI_ZONE_NORTHEAST",
+      "name": "SAFARI ZONE NE",
+      "x": 17,
+      "y": 1,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_SAFARI_ZONE_SOUTHWEST",
+      "name": "SAFARI ZONE SW",
+      "x": 15,
+      "y": 2,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_SAFARI_ZONE_SOUTHEAST",
+      "name": "SAFARI ZONE SE",
+      "x": 17,
       "y": 2,
       "width": 1,
       "height": 1

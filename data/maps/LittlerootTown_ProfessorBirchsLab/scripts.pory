@@ -18,7 +18,7 @@ script EventScript_LabWelcome {
     setvar(VAR_LITTLEROOT_TOWN_STATE, 5)
     setflag(FLAG_RESCUED_BIRCH)
     setflag(FLAG_HIDE_ROUTE_101_BIRCH_ZIGZAGOON_BATTLE)
-    msgbox("PROF. BIRCH: Welcome, {PLAYER}!\nPick a partner POKéMON from the table\lto start your SAFARI POKéPEDIA!", MSGBOX_DEFAULT)
+    msgbox("PROF. BIRCH: Welcome, {PLAYER}!\nPick a partner POKeMON from the table\lto start your SAFARI POKePEDIA!", MSGBOX_DEFAULT)
     releaseall
     end
 }
@@ -112,6 +112,7 @@ script EventScript_GiveStarterKit {
     setflag(FLAG_BADGE03_GET) // Unlocks overworld Rock Smash
     setflag(FLAG_BADGE05_GET) // Unlocks overworld Surf
     special(EnableNationalPokedex)
+    additem(ITEM_TOWN_MAP, 1)
     additem(ITEM_POKEBLOCK_CASE, 1)
     additem(ITEM_MACH_BIKE, 1)
     additem(ITEM_ACRO_BIKE, 1)
@@ -124,7 +125,7 @@ script EventScript_GiveStarterKit {
     addmoney(3000)
     setvar(VAR_LITTLEROOT_TOWN_STATE, 5)
     waitfanfare
-    msgbox("PROF. BIRCH: You received your partner,\nthe NATIONAL POKéDEX, POKéBLOCK CASE,\lRUNNING SHOES, BIKES, RODS, HMs,\l10 POKé BALLS, and ¥3000!\pWalk north out of LITTLEROOT TOWN to\nenter the SAFARI ZONE!", MSGBOX_DEFAULT)
+    msgbox("PROF. BIRCH: You received your partner,\nthe NATIONAL POKeDEX, TOWN MAP,\lPOKeBLOCK CASE, RUNNING SHOES, BIKES,\lRODS, HMs, 10 POKe BALLS, and ¥3000!\pWalk north out of LITTLEROOT TOWN to\nenter the SAFARI ZONE!", MSGBOX_DEFAULT)
     return
 }
 
