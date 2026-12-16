@@ -1,14 +1,15 @@
 mapscripts LittlerootTown_ProfessorBirchsLab_MapScripts {
-    MAP_SCRIPT_ON_TRANSITION: LittlerootTown_ProfessorBirchsLab_OnTransition
+    MAP_SCRIPT_ON_TRANSITION: EventScript_LabOnTransition
     MAP_SCRIPT_ON_FRAME_TABLE [
         VAR_TEMP_0, 0: EventScript_LabWelcome
     ]
 }
 
-script LittlerootTown_ProfessorBirchsLab_OnTransition {
+script EventScript_LabOnTransition {
     clearflag(FLAG_HIDE_LITTLEROOT_TOWN_BIRCHS_LAB_BIRCH)
     end
 }
+
 
 script EventScript_LabWelcome {
     lockall
