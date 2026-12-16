@@ -35,7 +35,7 @@
 #include "config/pokedex_plus_hgss.h"
 #include "pokemon.h"
 #include "constants/species.h"
-
+#include "money.h"
 
 EWRAM_DATA struct PokedexView *sPokedexView = NULL;
 static EWRAM_DATA u16 sLastSelectedPokemon = 0;
@@ -4541,6 +4541,63 @@ static void SetEvolutionBranchCaught(enum Species species, u8 depth)
     }
 }
 
+static const u16 sPokedexMilestoneThresholds[] =
+{
+    10, 25, 45, 70, 100, 135, 175, 220, 270, 325, 386
+};
+
+static const u32 sPokedexMilestoneRewards[] =
+{
+    2000, 3500, 5000, 7500, 10000, 15000, 20000, 25000, 35000, 50000, 100000
+};
+
+u32 GetPendingPokedexGrantYen(void)
+{
+    return (u32)VarGet(VAR_PENDING_GRANT_YEN_LO) | ((u32)VarGet(VAR_PENDING_GRANT_YEN_HI) << 16);
+}
+
+static void SetPendingPokedexGrantYen(u32 amount)
+{
+    VarSet(VAR_PENDING_GRANT_YEN_LO, amount & 0xFFFF);
+    VarSet(VAR_PENDING_GRANT_YEN_HI, (amount >> 16) & 0xFFFF);
+}
+
+static void CheckPokedexMilestoneGrants(void)
+{
+    u16 tier = VarGet(VAR_POKEDEX_MILESTONE_TIER);
+    u16 caughtCount;
+    u32 pendingYen;
+
+    if (tier >= ARRAY_COUNT(sPokedexMilestoneThresholds))
+        return;
+
+    caughtCount = GetNationalPokedexCount(FLAG_GET_CAUGHT);
+    pendingYen = GetPendingPokedexGrantYen();
+
+    while (tier < ARRAY_COUNT(sPokedexMilestoneThresholds)
+        && caughtCount >= sPokedexMilestoneThresholds[tier])
+    {
+        pendingYen += sPokedexMilestoneRewards[tier];
+        tier++;
+    }
+
+    VarSet(VAR_POKEDEX_MILESTONE_TIER, tier);
+    SetPendingPokedexGrantYen(pendingYen);
+}
+
+void ClaimPendingPokedexGrant(void)
+{
+    u32 pendingYen = GetPendingPokedexGrantYen();
+    u16 caughtCount = GetNationalPokedexCount(FLAG_GET_CAUGHT);
+
+    if (pendingYen > 0)
+    {
+        AddMoney(&gSaveBlock1Ptr->money, pendingYen);
+        ConvertIntToDecimalStringN(gStringVar1, caughtCount, STR_CONV_MODE_LEFT_ALIGN, 3);
+        ConvertIntToDecimalStringN(gStringVar2, pendingYen, STR_CONV_MODE_LEFT_ALIGN, 6);
+        SetPendingPokedexGrantYen(0);
+    }
+}
 
 s8 GetSetPokedexFlag(enum NationalDexOrder nationalDexNo, u8 caseID)
 {
@@ -4558,7 +4615,7 @@ s8 GetSetPokedexFlag(enum NationalDexOrder nationalDexNo, u8 caseID)
         retVal = ((gSaveBlock1Ptr->dexSeen[index] & mask) != 0);
         break;
     case FLAG_GET_CAUGHT:
-         retVal = ((gSaveBlock1Ptr->dexCaught[index] & mask) != 0);
+        retVal = ((gSaveBlock1Ptr->dexCaught[index] & mask) != 0);
         break;
     case FLAG_SET_SEEN:
         // gSaveBlock1Ptr->dexSeen[index] |= mask;
@@ -4575,6 +4632,7 @@ s8 GetSetPokedexFlag(enum NationalDexOrder nationalDexNo, u8 caseID)
                 SetEvolutionBranchCaught(rootSpecies, 0);
             }
         }
+        CheckPokedexMilestoneGrants();
         break;
     }
 
