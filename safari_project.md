@@ -6,9 +6,10 @@
 - **Storage Capacity:** Standard 14 PC boxes x 30 slots (420 PC slots) + 6 party slots (426 total), providing full headroom for a complete 386-species Living Dex without altering Flash save sector sizes.
 
 ## Workflow & Conventions
-- **Editing & Building:** Edited in VS Code and compiled via GitHub Actions (no Porymap GUI required; always clear emulator `.sav` files when testing startup or save-variable changes).
+- **Editing & Building:** Edited in VS Code / `github.dev` and compiled via GitHub Actions (no Porymap GUI required; always clear emulator `.sav` files when testing startup or save-variable changes).
 - **Map Scripting Convention:** Keep original `.inc` map files renamed as `og_scripts.inc` (with `Old_` prefixes on overridden labels) and write all new map events in `scripts.pory` with `.include ".../og_scripts.inc"` at the bottom.
 - **Global Scripting Convention:** Place global overworld scripts in `data/scripts/*.inc` and include them at the bottom of `data/event_scripts.s` (use standard ASCII characters only in `.inc` strings to avoid `preproc` errors).
+- **Map Binary Patching & Preview Convention:** Patch `40x40` `map.bin` files via `tools/patch_safari_ponds.py` inside GitHub Actions workflows (`.github/workflows/safari_ponds_ci.yml` for ROM builds and `.github/workflows/preview_maps.yml` for fast ~15s PNG map + metatile reference previews) without mutating tracked `.bin` files in Git.
 
 ---
 
@@ -44,7 +45,6 @@
   - Tier 10: 325 species -> 50,000 Yen
   - Tier 11: 386 species -> 100,000 Yen
 - **Overworld Notification (`src/field_control_avatar.c`, `data/scripts/pokedex_milestones.inc`, `data/event_scripts.s`):** Intercepts `ProcessPlayerFieldInput()` whenever `GetPendingPokedexGrantYen() > 0` and field controls are unlocked, executing `EventScript_BirchPokedexMilestoneGrant` to deposit the funds via `ClaimPendingPokedexGrant()` and display Prof. Birch's PokeNav grant message box at the bottom of the screen (safe inside the Safari Zone and across exit warps).
-
 ### 6. In-Bag `ITEM_TOWN_MAP`, 6-Area Safari Zone `MAPSEC` Split & Directional Signs
 - **Town Map Starter Grant (`data/maps/LittlerootTown_ProfessorBirchsLab/scripts.pory`):** Added `ITEM_TOWN_MAP` to `EventScript_GiveStarterKit` so players can view the Region Map directly from their Bag or Select-register it.
 - **6-Sector Region Map Split (`src/data/region_map/region_map_sections.json`):** Split `MAPSEC_SAFARI_ZONE` into 6 distinct `MAPSEC` entries arranged in a clean 3x2 grid (`x: 15..17, y: 1..2`) so both the Town Map cursor and Pokedex Area habitat screen highlight each sub-area individually:
@@ -55,6 +55,7 @@
   - `MAPSEC_SAFARI_ZONE` (`SAFARI ZONE SOUTH`, `(16, 2)`)
   - `MAPSEC_SAFARI_ZONE_SOUTHEAST` (`SAFARI ZONE SE`, `(17, 2)`)
 - **Map Headers & Directional Signs (`data/maps/SafariZone_*/map.json`, `scripts.pory`, `og_scripts.inc`):** Assigned each Safari Zone map its corresponding `region_map_section`, converted all 6 `scripts.inc` files to `og_scripts.inc` + `scripts.pory`, and added readable directional `bg_events` signs near key landmarks in all 6 areas.
+
 ### 7. Gen 1-3 Wild Encounter Tables & Breakable Rock Expansion (`src/data/wild_encounters.json` & `data/maps/SafariZone_*/map.json`)
 - **Breakable Rocks Added (`map.json`):** Added 4 `OBJ_EVENT_GFX_BREAKABLE_ROCK` objects (`EventScript_RockSmash`, `FLAG_TEMP_11`..`14`) to `SafariZone_South`, `SafariZone_Southeast`, `SafariZone_Southwest`, and `SafariZone_Northwest` (`SafariZone_North` and `SafariZone_Northeast` already had 6 and 5 rocks respectively), expanding total active wild encounter slots from 127 to **147 slots** across all 6 areas.
 - **147-Slot Wild Encounter Tables (`src/data/wild_encounters.json`):**
@@ -65,6 +66,13 @@
   - **11 Roaming/Minor Legendaries in Rare Wild Slots (`1%-4%`):** `Suicune` (`Southeast` Surf), `Latias` (`Southwest` Surf), `Raikou` (`North` Land), `Registeel` (`North` Rock Smash), `Moltres` & `Entei` (`Northeast` Land), `Zapdos` & `Latios` (`Northwest` Land), `Articuno` (`Northwest` Surf), and `Regirock` & `Regice` (`Northwest` Rock Smash).
   - **Clean Rock Smash Pools:** Non-rock species (`Krabby`, `Corphish`, `Shellder`, `Slowpoke`, `Venonat`, `Paras`, `Nincada`, `Heracross`, `Sneasel`) were placed in Land, Water, or Fishing tables so Rock Smash exclusively features rock/ground/ruin species (`Diglett`, `Sandshrew`, `Cubone`, `Onix`, `Shuckle`, `Geodude`, `Nosepass`, `Corsola`, `Pineco`, `Seedot`, `Ledyba`, `Spinarak`, `Pinsir`, `Unown`, `Baltoy`, `Lunatone`, `Solrock`, `Aron`, `Rhyhorn`, `Swinub`, `Snorunt`, `Swablu`), Fossils, and Regis.
 
+### 8. Browser-Based Map Patching, PNG Preview Renderer & Area 1 Pond Expansion
+- **ASCII Auto-Tiler Map Patcher (`tools/patch_safari_ponds.py`):** Built a Python map patcher that edits `40x40` `map.bin` layouts directly on the GitHub Actions runner using an ASCII grid (`~` = auto-tiled water + shoreline borders, `.` = cleared walkable ground, `G` = encounter tall grass, `_` = unchanged). Verified the exact `gTileset_General` / `gTileset_Lilycove` grassy pond metatile palette (`0x14B0..0x14B2` top shore, `0x10B8` / `0x10A1` / `0x10BA` open water & side banks, and `0x3002` clean dark-green grass bottom pond lip).
+- **Area 1 (`SafariZone_South`) Pond & Meadow Layout:**
+  - Placed a `6x3` surfable/fishable pond in the central meadow at `x: 21..26, y: 29..31` with its clean bottom shoreline lip (`0x3002`) on `y: 32`.
+  - Added a `2`-row walkable path strip (`y: 33..34`) and a new `6x4` encounter tall grass patch (`0x300D`) in the south clearing (`x: 21..26, y: 35..38`), keeping the south border trees (`y: 39`) intact.
+- **Fast PNG Map & Tileset Preview Pipeline (`tools/render_safari_preview.py` & `.github/workflows/preview_maps.yml`):** Created a ~15-second GitHub Actions workflow using `Pillow` to composite `tiles.png`, `metatiles.bin`, and `.pal` files from `primary/general` and `secondary/lilycove` (`NUM_TILES_IN_PRIMARY = 512`, `NUM_METATILES_IN_PRIMARY = 512`) into coordinate-labeled `640x640` PNG previews (`preview_SafariZone_*.png`) plus a hex-indexed `preview_tileset_reference.png` sheet.
+- **Dedicated Pond ROM Build Workflow (`.github/workflows/safari_ponds_ci.yml`):** Added a separate CI workflow that runs `tools/patch_safari_ponds.py` prior to `make` and caches `build/` against `tools/patch_safari_ponds.py`, preserving `.github/workflows/safari_ci.yml` as an untouched fallback.
 ---
 
 ## Inventory of Modified & Added Files
@@ -83,6 +91,12 @@
 - `data/scripts/pokedex_milestones.inc` *(Added — Prof. Birch PokeNav grant notification script)*
 - `data/event_scripts.s` *(Modified — included `data/scripts/pokedex_milestones.inc`)*
 - `src/data/wild_encounters.json` *(Modified — configured 147 custom Gen 1-3 wild encounter slots across all 6 Safari Zone areas)*
+
+### Tools & GitHub Actions Workflows
+- `tools/patch_safari_ponds.py` *(Added — ASCII auto-tiler for Safari Zone `map.bin` ponds, tree clearings, and tall grass patches; currently patches Area 1 `SafariZone_South`)*
+- `tools/render_safari_preview.py` *(Added — renders coordinate-gridded `640x640` map PNGs and hex-labeled metatile reference sheet)*
+- `.github/workflows/safari_ponds_ci.yml` *(Added — ROM build workflow running `tools/patch_safari_ponds.py` before `make`)*
+- `.github/workflows/preview_maps.yml` *(Added — fast ~15s PNG map & tileset preview generator workflow)*
 
 ### Map JSON & Script Files
 - `data/maps/LittlerootTown_ProfessorBirchsLab/scripts.pory` *(Added/Modified — starter selection, National Dex/badges/HMs/bikes/rods/Town Map starter kit)*
@@ -107,9 +121,14 @@
 - `data/maps/SafariZone_Northwest/map.json` *(Modified — set `MAPSEC_SAFARI_ZONE_NORTHWEST` + directional sign `bg_event` + 4 breakable rock `object_events`)*
 - `data/maps/SafariZone_Northwest/scripts.pory` *(Added — Northwest area directional sign script)*
 - `data/maps/SafariZone_Northwest/og_scripts.inc` *(Renamed from `scripts.inc`)*
+
 ---
 
 ## Remaining Roadmap
+
+### Map & Encounter Follow-Up (In Progress)
+- **Area 1 (`MAP_SAFARI_ZONE_SOUTH`) Water & Fishing Encounters:** Add `water_mons` (`5` slots) and `fishing_mons` (`10` slots) in `src/data/wild_encounters.json` for the new Area 1 pond.
+- **Area 4 (`SafariZone_North`) & Area 6 (`SafariZone_Northeast`) Ponds & Encounters:** Use `preview_SafariZone_North.png` and `preview_SafariZone_Northeast.png` to map out bodies of water (and any tree clearings/tall grass) in `tools/patch_safari_ponds.py`, then add `water_mons` and `fishing_mons` to both maps in `src/data/wild_encounters.json`.
 
 ### Step #4 (Up Next): Safari Zone Vendor NPC, Evolution Candies & Catching Charm
 - **Location:** Place a Pokemart clerk NPC inside `Route121_SafariZoneEntrance` (displays standard Yen money box UI cleanly without conflicting with the in-zone Safari HUD).
