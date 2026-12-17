@@ -149,9 +149,9 @@ POND_PALETTE = {
     "L":  0x10B8,  # Left grassy shore (elevation 1, collision 0)
     "W":  0x10A1,  # Open pond water (elevation 1, collision 0 — surfable & fishable)
     "R":  0x10BA,  # Right grassy shore (elevation 1, collision 0)
-    "BL": 0x10C0,  # Bottom-left grassy shore (elevation 1, collision 0)
-    "B":  0x10C1,  # Bottom grassy shore (elevation 1, collision 0)
-    "BR": 0x10C2,  # Bottom-right grassy shore (elevation 1, collision 0)
+    "BL": 0x10B8,  # Bottom-left shore (continues left bank cleanly into south border)
+    "B":  0x10A1,  # Bottom water (continues pond water cleanly into south border)
+    "BR": 0x10BA,  # Bottom-right shore (continues right bank cleanly into south border)
 }
 
 
