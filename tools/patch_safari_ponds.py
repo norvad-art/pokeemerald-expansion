@@ -16,8 +16,8 @@ POND_PALETTE = {
     "BL":    0x10B8,  # Bottom water row left bank
     "B":     0x10A1,  # Bottom water row open water
     "BR":    0x10BA,  # Bottom water row right bank
-    "LIP_L": 0x31E0,  # Clean plain-grass bottom-left pond lip (zero tall-grass tufts)
-    "LIP_M": 0x31E0,  # Clean plain-grass bottom pond lip (zero tall-grass tufts)
+    "LIP_L": 0x3002,  # Exact clean dark-green bottom pond lip (from SafariZone_Southwest y=20)
+    "LIP_M": 0x3002,  # Exact clean dark-green bottom pond lip (from SafariZone_Southwest y=20)
 }
 
 def load_grid(path_str):
