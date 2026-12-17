@@ -16,8 +16,8 @@ POND_PALETTE = {
     "BL":    0x10B8,  # Bottom water row left bank
     "B":     0x10A1,  # Bottom water row open water
     "BR":    0x10BA,  # Bottom water row right bank
-    "LIP_L": 0x31E0,  # Clean plain-grass bottom-left pond lip (zero tall-grass blades)
-    "LIP_M": 0x31E1,  # Clean plain-grass bottom pond lip (zero tall-grass blades)
+    "LIP_L": 0x31E8,  # Clean plain-grass bottom-left pond lip (from SafariZone_Southwest)
+    "LIP_M": 0x31E8,  # Clean plain-grass bottom pond lip (from SafariZone_Southwest)
 }
 
 def load_grid(path_str):
@@ -103,7 +103,7 @@ if __name__ == "__main__":
     south_grid = load_grid("data/layouts/SafariZone_South/map.bin")
 
     # Area 1 (SafariZone_South):
-    # - 6x3 pond at x: 21..26, y: 29..31 (with clean plain-grass bottom lip auto-placed on y: 32)
+    # - 6x3 pond at x: 21..26, y: 29..31 (with clean 0x31E8 bottom lip auto-placed on y: 32)
     # - Clean walkable path on y: 33..34
     # - New 6x4 tall grass meadow at x: 21..26, y: 35..38 (leaving y: 39 border trees untouched)
     apply_ascii_patch(
@@ -113,10 +113,8 @@ if __name__ == "__main__":
         ascii_rows=[
             "~~~~~~",  # y = 29 (Top grassy shore)
             "~~~~~~",  # y = 30 (Open surfable/fishable water)
-            "~~~~~~",  # y = 31 (Open surfable/fishable water; y = 32 gets clean plain-grass lip)
+            "~~~~~~",  # y = 31 (Open surfable/fishable water; y = 32 gets clean 0x31E8 lip)
             "______",  # y = 32 (Filled with LIP_L / LIP_M by row above)
-            "......",  # y = 33 (Clean walkable strip)
-            "......",  # y = 34 (Clean walkable strip)
         ],
         palette=POND_PALETTE,
     )
