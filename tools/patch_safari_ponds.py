@@ -5,16 +5,18 @@ from pathlib import Path
 MAP_WIDTH = 40
 MAP_HEIGHT = 40
 
-# Verified gTileset_General pond metatiles (from SafariZone_Southwest/map.bin)
-TILE_SHORE_TL = 0x14B0  # elevation 1, collision 1
-TILE_SHORE_T  = 0x14B1  # elevation 1, collision 1
-TILE_SHORE_TR = 0x14B2  # elevation 1, collision 1
-TILE_SHORE_L  = 0x10B8  # elevation 1, collision 0
-TILE_WATER    = 0x10A1  # elevation 1, collision 0 (surfable & fishable)
-TILE_SHORE_R  = 0x10BA  # elevation 1, collision 0
-TILE_SHORE_BL = 0x10B7  # elevation 1, collision 0
-TILE_SHORE_B  = 0x10B9  # elevation 1, collision 0
-TILE_SHORE_BR = 0x10BB  # elevation 1, collision 0
+# Verified gTileset_General flat pond/lake metatiles (from SafariZone_Southeast/map.bin)
+TILE_SHORE_TL  = 0x1188  # elevation 1, collision 0
+TILE_SHORE_T1  = 0x115A  # elevation 1, collision 0
+TILE_SHORE_T2  = 0x115B  # elevation 1, collision 0
+TILE_SHORE_TR  = 0x1189  # elevation 1, collision 0
+TILE_SHORE_L   = 0x1162  # elevation 1, collision 0
+TILE_WATER     = 0x1170  # elevation 1, collision 0 (surfable & fishable)
+TILE_SHORE_R   = 0x1164  # elevation 1, collision 0
+TILE_SHORE_BL  = 0x1190  # elevation 1, collision 0
+TILE_SHORE_B1  = 0x11A0  # elevation 1, collision 0
+TILE_SHORE_B2  = 0x11A1  # elevation 1, collision 0
+TILE_SHORE_BR  = 0x1191  # elevation 1, collision 0
 
 def stamp_pond(grid, x0, y0, width, height):
     x1 = x0 + width - 1
@@ -22,11 +24,26 @@ def stamp_pond(grid, x0, y0, width, height):
     for y in range(y0, y1 + 1):
         for x in range(x0, x1 + 1):
             if y == y0:
-                tile = TILE_SHORE_TL if x == x0 else (TILE_SHORE_TR if x == x1 else TILE_SHORE_T)
+                if x == x0:
+                    tile = TILE_SHORE_TL
+                elif x == x1:
+                    tile = TILE_SHORE_TR
+                else:
+                    tile = TILE_SHORE_T1 if (x - x0) % 2 == 1 else TILE_SHORE_T2
             elif y == y1:
-                tile = TILE_SHORE_BL if x == x0 else (TILE_SHORE_BR if x == x1 else TILE_SHORE_B)
+                if x == x0:
+                    tile = TILE_SHORE_BL
+                elif x == x1:
+                    tile = TILE_SHORE_BR
+                else:
+                    tile = TILE_SHORE_B1 if (x - x0) % 2 == 1 else TILE_SHORE_B2
             else:
-                tile = TILE_SHORE_L if x == x0 else (TILE_SHORE_R if x == x1 else TILE_WATER)
+                if x == x0:
+                    tile = TILE_SHORE_L
+                elif x == x1:
+                    tile = TILE_SHORE_R
+                else:
+                    tile = TILE_WATER
             grid[y * MAP_WIDTH + x] = tile
 
 def patch_map(path_str, ponds):
@@ -44,7 +61,7 @@ def patch_map(path_str, ponds):
     print(f"Patched {path} with {len(ponds)} pond(s).")
 
 if __name__ == "__main__":
-    # Area 1 (SafariZone_South): 6x3 pond 6 tiles below the sign (x: 22..27, y: 35..37)
+    # Area 1 (SafariZone_South): 6x3 pond 6 tiles below the Pokeblock Feeder (x: 22..27, y: 34..36)
     patch_map("data/layouts/SafariZone_South/map.bin", [
-        (22, 35, 6, 3),
+        (22, 34, 6, 3),
     ])
