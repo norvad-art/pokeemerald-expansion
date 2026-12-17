@@ -109,6 +109,7 @@ script EventScript_GiveStarterKit {
     setflag(FLAG_SYS_NATIONAL_DEX)
     setflag(FLAG_SYS_B_DASH)
     setflag(FLAG_SYS_GAME_CLEAR) // Unlocks Northeast & Southeast Safari Zone expansion areas
+    setflag(FLAG_HIDE_SAFARI_ZONE_SOUTH_CONSTRUCTION_WORKERS) // Removes eastern construction workers immediately
     setflag(FLAG_BADGE03_GET) // Unlocks overworld Rock Smash
     setflag(FLAG_BADGE05_GET) // Unlocks overworld Surf
     special(EnableNationalPokedex)
