@@ -134,19 +134,19 @@ if __name__ == "__main__":
     pond_palette = extract_grassy_pond_palette(sw_grid)
     print("Extracted grassy pond palette:", {k: hex(v) for k, v in pond_palette.items()})
 
-    # Area 1 (SafariZone_South):
-    # 6x3 pond at x: 22..27, y: 36..38 so row 2 (y=37) sits directly on the decorative rock's row
+    # Area 1 (SafariZone_South): 6x3 pond matching the exact red grid (x: 21..26, y: 37..39)
     south_grid = load_grid("data/layouts/SafariZone_South/map.bin")
     apply_ascii_patch(
         south_grid,
-        x0=22,
-        y0=36,
+        x0=21,
+        y0=37,
         ascii_rows=[
-            "~~~~~~",  # y = 36 (Top shore)
-            "~~~~~~",  # y = 37 (Open surfable/fishable water — covers rock at 26,37)
-            "~~~~~~",  # y = 38 (Bottom shore)
+            "~~~~~~",  # y = 37 (Top shore)
+            "~~~~~~",  # y = 38 (Open surfable/fishable water — covers rock at 26,38)
+            "~~~~~~",  # y = 39 (Bottom shore)
         ],
         palette=pond_palette,
     )
     save_grid("data/layouts/SafariZone_South/map.bin", south_grid)
     print("Patched SafariZone_South successfully.")
+
