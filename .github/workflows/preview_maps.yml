@@ -1,0 +1,25 @@
+name: Preview Safari Zone Maps (PNG)
+on:
+  workflow_dispatch:
+
+jobs:
+  render-previews:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      - name: Install Pillow
+        run: python3 -m pip install --quiet pillow
+
+      - name: Patch Safari Zone Ponds
+        run: python3 tools/patch_safari_ponds.py
+
+      - name: Render Map & Tileset Previews
+        run: python3 tools/render_safari_preview.py
+
+      - name: Upload Map Preview PNGs
+        uses: actions/upload-artifact@v4
+        with:
+          name: safari-map-previews
+          path: map_previews/*.png
