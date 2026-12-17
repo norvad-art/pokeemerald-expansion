@@ -55,6 +55,15 @@
   - `MAPSEC_SAFARI_ZONE` (`SAFARI ZONE SOUTH`, `(16, 2)`)
   - `MAPSEC_SAFARI_ZONE_SOUTHEAST` (`SAFARI ZONE SE`, `(17, 2)`)
 - **Map Headers & Directional Signs (`data/maps/SafariZone_*/map.json`, `scripts.pory`, `og_scripts.inc`):** Assigned each Safari Zone map its corresponding `region_map_section`, converted all 6 `scripts.inc` files to `og_scripts.inc` + `scripts.pory`, and added readable directional `bg_events` signs near key landmarks in all 6 areas.
+### 7. Gen 1-3 Wild Encounter Tables & Breakable Rock Expansion (`src/data/wild_encounters.json` & `data/maps/SafariZone_*/map.json`)
+- **Breakable Rocks Added (`map.json`):** Added 4 `OBJ_EVENT_GFX_BREAKABLE_ROCK` objects (`EventScript_RockSmash`, `FLAG_TEMP_11`..`14`) to `SafariZone_South`, `SafariZone_Southeast`, `SafariZone_Southwest`, and `SafariZone_Northwest` (`SafariZone_North` and `SafariZone_Northeast` already had 6 and 5 rocks respectively), expanding total active wild encounter slots from 127 to **147 slots** across all 6 areas.
+- **147-Slot Wild Encounter Tables (`src/data/wild_encounters.json`):**
+  - Configured `12` Land + `5` Rock Smash (`encounter_rate: 45`) on all 6 maps, plus `5` Water (`encounter_rate: 9`) + `10` Fishing (`encounter_rate: 35`) on `Southeast`, `Southwest`, and `Northwest` (the 3 maps with water tiles).
+  - **Themed Level Curve (`Lv. 10-45`):** Scales from `Lv. 10-25` for common meadow/forest/pond species up to `Lv. 30-45` for rare, pseudo-legendary, and legendary encounters for natural progression, low Living Dex candy grind, and strategic **Repel** filtering.
+  - **All 9 Starters Catchable in Wild (`4%-5%`):** Kanto starters (`Bulbasaur`, `Charmander`, `Squirtle`) in `South`; Johto starters (`Chikorita`, `Cyndaquil`, `Totodile`) in `Southwest`; Hoenn starters (`Treecko`, `Torchic`, `Mudkip`) in `Southeast`.
+  - **All 5 Gen 1-3 Fossils in Rock Smash (`4%-5%`):** `Omanyte` & `Kabuto` in `Southeast`; `Lileep`, `Anorith`, & `Aerodactyl` in `Northeast`.
+  - **11 Roaming/Minor Legendaries in Rare Wild Slots (`1%-4%`):** `Suicune` (`Southeast` Surf), `Latias` (`Southwest` Surf), `Raikou` (`North` Land), `Registeel` (`North` Rock Smash), `Moltres` & `Entei` (`Northeast` Land), `Zapdos` & `Latios` (`Northwest` Land), `Articuno` (`Northwest` Surf), and `Regirock` & `Regice` (`Northwest` Rock Smash).
+  - **Clean Rock Smash Pools:** Non-rock species (`Krabby`, `Corphish`, `Shellder`, `Slowpoke`, `Venonat`, `Paras`, `Nincada`, `Heracross`, `Sneasel`) were placed in Land, Water, or Fishing tables so Rock Smash exclusively features rock/ground/ruin species (`Diglett`, `Sandshrew`, `Cubone`, `Onix`, `Shuckle`, `Geodude`, `Nosepass`, `Corsola`, `Pineco`, `Seedot`, `Ledyba`, `Spinarak`, `Pinsir`, `Unown`, `Baltoy`, `Lunatone`, `Solrock`, `Aron`, `Rhyhorn`, `Swinub`, `Snorunt`, `Swablu`), Fossils, and Regis.
 
 ---
 
@@ -70,21 +79,23 @@
 
 ### Data & Global Script Files
 - `src/data/region_map/region_map_sections.json` *(Modified — split Safari Zone into 6 `MAPSEC` entries on a 3x2 grid)*
+- `data/region_map/region_map_layout.h` *(Modified — updated region map layout grid for Safari Zone sectors)*
 - `data/scripts/pokedex_milestones.inc` *(Added — Prof. Birch PokeNav grant notification script)*
 - `data/event_scripts.s` *(Modified — included `data/scripts/pokedex_milestones.inc`)*
+- `src/data/wild_encounters.json` *(Modified — configured 147 custom Gen 1-3 wild encounter slots across all 6 Safari Zone areas)*
 
 ### Map JSON & Script Files
 - `data/maps/LittlerootTown_ProfessorBirchsLab/scripts.pory` *(Added/Modified — starter selection, National Dex/badges/HMs/bikes/rods/Town Map starter kit)*
 - `data/maps/LittlerootTown_ProfessorBirchsLab/og_scripts.inc` *(Renamed from `scripts.inc`)*
 - `data/maps/Route121_SafariZoneEntrance/scripts.pory` *(Added/Modified — free Safari Zone entry + PC access)*
 - `data/maps/Route121_SafariZoneEntrance/og_scripts.inc` *(Renamed from `scripts.inc`)*
-- `data/maps/SafariZone_South/map.json` *(Modified — added directional sign `bg_event`)*
+- `data/maps/SafariZone_South/map.json` *(Modified — added directional sign `bg_event` + 4 breakable rock `object_events`)*
 - `data/maps/SafariZone_South/scripts.pory` *(Added — South area directional sign script)*
 - `data/maps/SafariZone_South/og_scripts.inc` *(Renamed from `scripts.inc`)*
-- `data/maps/SafariZone_Southeast/map.json` *(Modified — set `MAPSEC_SAFARI_ZONE_SOUTHEAST` + directional sign `bg_event`)*
+- `data/maps/SafariZone_Southeast/map.json` *(Modified — set `MAPSEC_SAFARI_ZONE_SOUTHEAST` + directional sign `bg_event` + 4 breakable rock `object_events`)*
 - `data/maps/SafariZone_Southeast/scripts.pory` *(Added — Southeast area directional sign script)*
 - `data/maps/SafariZone_Southeast/og_scripts.inc` *(Renamed from `scripts.inc`)*
-- `data/maps/SafariZone_Southwest/map.json` *(Modified — set `MAPSEC_SAFARI_ZONE_SOUTHWEST` + directional sign `bg_event`)*
+- `data/maps/SafariZone_Southwest/map.json` *(Modified — set `MAPSEC_SAFARI_ZONE_SOUTHWEST` + directional sign `bg_event` + 4 breakable rock `object_events`)*
 - `data/maps/SafariZone_Southwest/scripts.pory` *(Added — Southwest area directional sign script)*
 - `data/maps/SafariZone_Southwest/og_scripts.inc` *(Renamed from `scripts.inc`)*
 - `data/maps/SafariZone_North/map.json` *(Modified — set `MAPSEC_SAFARI_ZONE_NORTH` + directional sign `bg_event`)*
@@ -93,22 +104,24 @@
 - `data/maps/SafariZone_Northeast/map.json` *(Modified — set `MAPSEC_SAFARI_ZONE_NORTHEAST` + directional sign `bg_event`)*
 - `data/maps/SafariZone_Northeast/scripts.pory` *(Added — Northeast area directional sign script)*
 - `data/maps/SafariZone_Northeast/og_scripts.inc` *(Renamed from `scripts.inc`)*
-- `data/maps/SafariZone_Northwest/map.json` *(Modified — set `MAPSEC_SAFARI_ZONE_NORTHWEST` + directional sign `bg_event`)*
+- `data/maps/SafariZone_Northwest/map.json` *(Modified — set `MAPSEC_SAFARI_ZONE_NORTHWEST` + directional sign `bg_event` + 4 breakable rock `object_events`)*
 - `data/maps/SafariZone_Northwest/scripts.pory` *(Added — Northwest area directional sign script)*
 - `data/maps/SafariZone_Northwest/og_scripts.inc` *(Renamed from `scripts.inc`)*
-- `data/region_map/region_map_layout.h` 
 ---
 
 ## Remaining Roadmap
 
-### Step #4 (Up Next): Safari Zone Vendor NPC & Fun Evolution Candies
-- Place a Pokemart clerk NPC inside the Safari Zone entrance or Rest House selling Repels, Berries, Rare Candies, Exp. Candies, Evolution Stones, and Linking Cords (plus optional Safari Ball refills or step upgrades).
+### Step #4 (Up Next): Safari Zone Vendor NPC, Evolution Candies & Catching Charm
+- **Location:** Place a Pokemart clerk NPC inside `Route121_SafariZoneEntrance` (displays standard Yen money box UI cleanly without conflicting with the in-zone Safari HUD).
+- **Shop Inventory:** Repels (`Repel`, `Super Repel`, `Max Repel`), `Escape Rope`, high-tier Berries for Pokeblock blending/throwing, `Rare Candy`, `Exp. Candy S/M/L`, Evolution Stones (`Fire`, `Water`, `Thunder`, `Leaf`, `Moon`, `Sun`), held evolution items (`King's Rock`, `Metal Coat`, `Dragon Scale`, `Upgrade`, `Deep Sea Tooth`, `Deep Sea Scale`), and `ITEM_LINKING_CORD`.
+- **Locked-In Catch-Rate Upgrade (Option B):** Sell **`ITEM_CATCHING_CHARM`** (e.g., 30,000-50,000 Yen) and add a `CheckBagHasItem(ITEM_CATCHING_CHARM, 1)` check in `Cmd_handleballthrow` (`src/battle_script_commands.c`) to permanently multiply Safari Ball catch odds by `1.5x`-`2.0x`.
 
 ### Step #5: In-Zone Pokemon Request NPCs (Research Bounties)
-- Place Researcher NPCs inside the Safari Zone Rest Houses who pay cash bounties for catching requested species (scanning both the active party and PC Boxes automatically).
+- Place Researcher NPCs inside the Safari Zone Rest Houses who pay cash bounties for catching requested species (scanning both the active party and all 14 PC Boxes automatically).
 
 ### Step #6: In-Zone NPC Trades (`src/data/ingame_trades.h` + `scripts.pory`)
-- Add NPC collectors in the Rest Houses who trade rare or starter/version-exclusive Pokemon with the player to help fill Pokedex entries.
-
-### Step #7: Gen 1-3 Wild Encounter Tables (`src/data/wild_encounters.json`)
-- Populate all 192 encounter slots across the 6 Safari Zone areas (12 Grass + 5 Surf + 10 Fishing + 5 Rock Smash per area = 32 slots x 6 areas) so all ~190 Gen 1-3 evolutionary families (386 total species, including unchosen starters) are discoverable and catchable.
+- Add NPC collectors in the Rest Houses to provide:
+  - **Exclusive Box-Art & Mythical Legendaries (10):** `Mewtwo`, `Mew`, `Lugia`, `Ho-Oh`, `Celebi`, `Kyogre`, `Groudon`, `Rayquaza`, `Jirachi`, `Deoxys`.
+  - **Special Exclusive Species (3):** `Porygon`, `Ditto`, `Smeargle`.
+  - **Remaining Standard Gen 1-3 Families (~40 lines)** not covered in `wild_encounters.json`.
+  - **Locked-In Backup Trades:** All **9 Starters** (`Bulbasaur`, `Charmander`, `Squirtle`, `Chikorita`, `Cyndaquil`, `Totodile`, `Treecko`, `Torchic`, `Mudkip`) and all **22 non-fossil, non-Regi Rock Smash species** (`Diglett`, `Sandshrew`, `Cubone`, `Onix`, `Shuckle`, `Geodude`, `Nosepass`, `Corsola`, `Pineco`, `Seedot`, `Ledyba`, `Spinarak`, `Pinsir`, `Unown`, `Baltoy`, `Lunatone`, `Solrock`, `Aron`, `Rhyhorn`, `Swinub`, `Snorunt`, `Swablu`) so players can obtain them either via wild encounters or Rest House trades.
