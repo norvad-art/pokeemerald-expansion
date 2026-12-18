@@ -35,8 +35,9 @@ DEEP_POND_PALETTE = {
     "LIP_M": 0x3002,  # Clean dark-green bottom pond lip (elevation 3, collision 0)
 }
 
-# Light-blue grassy pond with flower edge (0x31CE) + alternating tree-crown bottom lip (0x31E9 / 0x31E8)
+# Light-blue grassy pond with standard grass (0x3001), flower edge (0x31CE), and tree-crown bottom lip (0x31E9 / 0x31E8)
 TREE_LIP_POND_PALETTE = {
+    "GROUND":   0x3001,  # Standard green grass (0x001 + elevation 3, collision 0)
     "TL":       0x14B0,  # Top-left grassy shore (elevation 1, collision 1)
     "T":        0x14B1,  # Top grassy shore (elevation 1, collision 1)
     "TR":       0x14B2,  # Top-right grassy shore (elevation 1, collision 1)
@@ -50,7 +51,6 @@ TREE_LIP_POND_PALETTE = {
     "LIP_L":    0x31E9,  # Top-right tree crown + bottom pond lip (first alternating tile)
     "LIP_M":    0x31E8,  # Top-left tree crown + bottom pond lip (second alternating tile)
 }
-
 def load_grid(path_str):
     path = Path(path_str)
     data = path.read_bytes()
@@ -134,7 +134,6 @@ def apply_ascii_patch(grid, x0, y0, ascii_rows, palette, ground_tile=0x3001, gra
                         grid[(gy + 1) * MAP_WIDTH + gx] = palette["LIP_L"] if ((rx - 1) % 2 == 0) else palette["LIP_M"]
                     else:
                         grid[(gy + 1) * MAP_WIDTH + gx] = palette["LIP_L"] if not west else palette["LIP_M"]
-
 if __name__ == "__main__":
     # Area 1 (SafariZone_South):
     # - 6x3 pond at x: 21..26, y: 29..31 (with clean 0x3002 bottom lip auto-placed on y: 32)
@@ -155,23 +154,27 @@ if __name__ == "__main__":
     print("Patched SafariZone_South successfully.")
 
     # Area 4 (SafariZone_North):
+    # - y = 33, x: 17..20 -> 0x3001 (Standard green grass)
     # - y = 34, x: 16..20 -> 0x14B0 (x=16), 0x14B1 (x=17..19), 0x14B2 (x=20)
     # - y = 35..38, x: 16..20 -> 0x10B8 (x=16), 0x10A1 (x=17..19), 0x10BA (x=20)
+    # - y = 37..38, x = 15 -> 0x3001 (Standard green grass)
     # - y = 39, x: 15..20 -> 0x31CE (x=15), 0x31E9 (x=16), 0x31E8 (x=17), 0x31E9 (x=18), 0x31E8 (x=19), 0x31E9 (x=20)
     north_grid = load_grid("data/layouts/SafariZone_North/map.bin")
     apply_ascii_patch(
         north_grid,
         x0=15,
-        y0=34,
+        y0=33,
         ascii_rows=[
+            "__....",  # y = 33 (x: 17..20 -> 0x3001)
             "_[TTT]",  # y = 34 (x=16 -> 0x14B0, x=17..19 -> 0x14B1, x=20 -> 0x14B2)
             "_lwwwr",  # y = 35 (x=16 -> 0x10B8, x=17..19 -> 0x10A1, x=20 -> 0x10BA)
             "_lwwwr",  # y = 36 (x=16 -> 0x10B8, x=17..19 -> 0x10A1, x=20 -> 0x10BA)
-            "_lwwwr",  # y = 37 (x=16 -> 0x10B8, x=17..19 -> 0x10A1, x=20 -> 0x10BA)
-            "_lwwwr",  # y = 38 (x=16 -> 0x10B8, x=17..19 -> 0x10A1, x=20 -> 0x10BA)
+            ".lwwwr",  # y = 37 (x=15 -> 0x3001, x=16 -> 0x10B8, x=17..19 -> 0x10A1, x=20 -> 0x10BA)
+            ".lwwwr",  # y = 38 (x=15 -> 0x3001, x=16 -> 0x10B8, x=17..19 -> 0x10A1, x=20 -> 0x10BA)
             "FRLRLR",  # y = 39 (x: 15..20 -> 0x31CE, 0x31E9, 0x31E8, 0x31E9, 0x31E8, 0x31E9)
         ],
         palette=TREE_LIP_POND_PALETTE,
+        ground_tile=TREE_LIP_POND_PALETTE["GROUND"],
         custom_tiles={
             "[": TREE_LIP_POND_PALETTE["TL"],        # 0x14B0 at x=16, y=34
             "T": TREE_LIP_POND_PALETTE["T"],         # 0x14B1 at x=17..19, y=34
