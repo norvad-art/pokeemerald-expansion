@@ -50,6 +50,24 @@ script Route121_SafariZoneEntrance_EventScript_MovePlayerBackFromCounter {
     end
 }
 
+script Route121_SafariZoneEntrance_EventScript_MartClerk {
+    lock
+    faceplayer
+    message(gText_HowMayIServeYou)
+    waitmessage
+    pokemart(Route121_SafariZoneEntrance_Pokemart_SupplyShop)
+    msgbox(gText_PleaseComeAgain, MSGBOX_DEFAULT)
+    release
+    end
+}
+
+mart Route121_SafariZoneEntrance_Pokemart_SupplyShop {
+    ITEM_REPEL
+    ITEM_SUPER_REPEL
+    ITEM_MAX_REPEL
+    ITEM_RARE_CANDY
+}
+
 raw `
 .include "data/maps/Route121_SafariZoneEntrance/og_scripts.inc"
 `
