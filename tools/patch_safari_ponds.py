@@ -36,8 +36,9 @@ DEEP_POND_PALETTE = {
 }
 
 # Light-blue grassy pond with standard grass (0x3001), flower edge (0x31CE), and tree-crown bottom lip (0x31E9 / 0x31E8)
+# Light-blue grassy pond with standard grass (0x5001), flower edge (0x51CE), and tree-crown bottom lip (0x51E9 / 0x51E8)
 TREE_LIP_POND_PALETTE = {
-    "GROUND":   0x3001,  # Standard green grass (0x001 + elevation 3, collision 0)
+    "GROUND":   0x5001,  # Standard green grass (0x001 + elevation 5, collision 0)
     "TL":       0x14B0,  # Top-left grassy shore (elevation 1, collision 1)
     "T":        0x14B1,  # Top grassy shore (elevation 1, collision 1)
     "TR":       0x14B2,  # Top-right grassy shore (elevation 1, collision 1)
@@ -47,9 +48,9 @@ TREE_LIP_POND_PALETTE = {
     "BL":       0x10B8,  # Bottom water row left bank
     "B":        0x10A1,  # Bottom water row open water
     "BR":       0x10BA,  # Bottom water row right bank
-    "LIP_EDGE": 0x31CE,  # Leftmost bottom edge tile (0x1CE + elevation 3, collision 0)
-    "LIP_L":    0x31E9,  # Top-right tree crown + bottom pond lip (first alternating tile)
-    "LIP_M":    0x31E8,  # Top-left tree crown + bottom pond lip (second alternating tile)
+    "LIP_EDGE": 0x51CE,  # Leftmost bottom edge tile (0x1CE + elevation 5, collision 0)
+    "LIP_L":    0x51E9,  # Top-right tree crown + bottom pond lip (first alternating tile)
+    "LIP_M":    0x51E8,  # Top-left tree crown + bottom pond lip (second alternating tile)
 }
 def load_grid(path_str):
     path = Path(path_str)
