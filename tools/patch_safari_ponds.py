@@ -155,28 +155,33 @@ if __name__ == "__main__":
     print("Patched SafariZone_South successfully.")
 
     # Area 4 (SafariZone_North):
-    # - x = 16, y: 35..38 -> 0x10B8 (Left grassy shore)
-    # - x = 20, y: 35..38 -> 0x10BA (Right grassy shore)
+    # - y = 34, x: 16..20 -> 0x14B0 (x=16), 0x14B1 (x=17..19), 0x14B2 (x=20)
+    # - y = 35..38, x: 16..20 -> 0x10B8 (x=16), 0x10A1 (x=17..19), 0x10BA (x=20)
     # - y = 39, x: 15..20 -> 0x31CE (x=15), 0x31E9 (x=16), 0x31E8 (x=17), 0x31E9 (x=18), 0x31E8 (x=19), 0x31E9 (x=20)
     north_grid = load_grid("data/layouts/SafariZone_North/map.bin")
     apply_ascii_patch(
         north_grid,
         x0=15,
-        y0=35,
+        y0=34,
         ascii_rows=[
-            "_l___r",  # y = 35 (x=16 -> 0x10B8, x=20 -> 0x10BA)
-            "_l___r",  # y = 36 (x=16 -> 0x10B8, x=20 -> 0x10BA)
-            "_l___r",  # y = 37 (x=16 -> 0x10B8, x=20 -> 0x10BA)
-            "_l___r",  # y = 38 (x=16 -> 0x10B8, x=20 -> 0x10BA)
-            "FEWEWE",  # y = 39 (x: 15..20 -> 0x31CE, 0x31E9, 0x31E8, 0x31E9, 0x31E8, 0x31E9)
+            "_[TTT]",  # y = 34 (x=16 -> 0x14B0, x=17..19 -> 0x14B1, x=20 -> 0x14B2)
+            "_lwwwr",  # y = 35 (x=16 -> 0x10B8, x=17..19 -> 0x10A1, x=20 -> 0x10BA)
+            "_lwwwr",  # y = 36 (x=16 -> 0x10B8, x=17..19 -> 0x10A1, x=20 -> 0x10BA)
+            "_lwwwr",  # y = 37 (x=16 -> 0x10B8, x=17..19 -> 0x10A1, x=20 -> 0x10BA)
+            "_lwwwr",  # y = 38 (x=16 -> 0x10B8, x=17..19 -> 0x10A1, x=20 -> 0x10BA)
+            "FRLRLR",  # y = 39 (x: 15..20 -> 0x31CE, 0x31E9, 0x31E8, 0x31E9, 0x31E8, 0x31E9)
         ],
         palette=TREE_LIP_POND_PALETTE,
         custom_tiles={
+            "[": TREE_LIP_POND_PALETTE["TL"],        # 0x14B0 at x=16, y=34
+            "T": TREE_LIP_POND_PALETTE["T"],         # 0x14B1 at x=17..19, y=34
+            "]": TREE_LIP_POND_PALETTE["TR"],        # 0x14B2 at x=20, y=34
             "l": TREE_LIP_POND_PALETTE["L"],         # 0x10B8 at x=16, y=35..38
+            "w": TREE_LIP_POND_PALETTE["W"],         # 0x10A1 at x=17..19, y=35..38
             "r": TREE_LIP_POND_PALETTE["R"],         # 0x10BA at x=20, y=35..38
             "F": TREE_LIP_POND_PALETTE["LIP_EDGE"],  # 0x31CE at x=15, y=39
-            "E": TREE_LIP_POND_PALETTE["LIP_L"],     # 0x31E9 at x=16, 18, 20, y=39
-            "W": TREE_LIP_POND_PALETTE["LIP_M"],     # 0x31E8 at x=17, 19, y=39
+            "R": TREE_LIP_POND_PALETTE["LIP_L"],     # 0x31E9 at x=16, 18, 20, y=39
+            "L": TREE_LIP_POND_PALETTE["LIP_M"],     # 0x31E8 at x=17, 19, y=39
         },
     )
     save_grid("data/layouts/SafariZone_North/map.bin", north_grid)
