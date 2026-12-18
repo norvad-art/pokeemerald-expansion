@@ -155,20 +155,28 @@ if __name__ == "__main__":
     print("Patched SafariZone_South successfully.")
 
     # Area 4 (SafariZone_North):
+    # - x = 16, y: 35..38 -> 0x10B8 (Left grassy shore)
+    # - x = 20, y: 35..38 -> 0x10BA (Right grassy shore)
     # - y = 39, x: 15..20 -> 0x31CE (x=15), 0x31E9 (x=16), 0x31E8 (x=17), 0x31E9 (x=18), 0x31E8 (x=19), 0x31E9 (x=20)
     north_grid = load_grid("data/layouts/SafariZone_North/map.bin")
     apply_ascii_patch(
         north_grid,
         x0=15,
-        y0=39,
+        y0=35,
         ascii_rows=[
-            "FRLRLR",  # y = 39 (x: 15..20 -> 0x31CE, 0x31E9, 0x31E8, 0x31E9, 0x31E8, 0x31E9)
+            "_l___r",  # y = 35 (x=16 -> 0x10B8, x=20 -> 0x10BA)
+            "_l___r",  # y = 36 (x=16 -> 0x10B8, x=20 -> 0x10BA)
+            "_l___r",  # y = 37 (x=16 -> 0x10B8, x=20 -> 0x10BA)
+            "_l___r",  # y = 38 (x=16 -> 0x10B8, x=20 -> 0x10BA)
+            "FEWEWE",  # y = 39 (x: 15..20 -> 0x31CE, 0x31E9, 0x31E8, 0x31E9, 0x31E8, 0x31E9)
         ],
         palette=TREE_LIP_POND_PALETTE,
         custom_tiles={
-            "F": TREE_LIP_POND_PALETTE["LIP_EDGE"],  # 0x31CE at x=15
-            "R": TREE_LIP_POND_PALETTE["LIP_L"],     # 0x31E9 at x=16, 18, 20
-            "L": TREE_LIP_POND_PALETTE["LIP_M"],     # 0x31E8 at x=17, 19
+            "l": TREE_LIP_POND_PALETTE["L"],         # 0x10B8 at x=16, y=35..38
+            "r": TREE_LIP_POND_PALETTE["R"],         # 0x10BA at x=20, y=35..38
+            "F": TREE_LIP_POND_PALETTE["LIP_EDGE"],  # 0x31CE at x=15, y=39
+            "E": TREE_LIP_POND_PALETTE["LIP_L"],     # 0x31E9 at x=16, 18, 20, y=39
+            "W": TREE_LIP_POND_PALETTE["LIP_M"],     # 0x31E8 at x=17, 19, y=39
         },
     )
     save_grid("data/layouts/SafariZone_North/map.bin", north_grid)
