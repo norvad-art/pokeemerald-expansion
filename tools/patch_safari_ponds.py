@@ -5,7 +5,7 @@ from pathlib import Path
 MAP_WIDTH = 40
 MAP_HEIGHT = 40
 
-# Verified gTileset_General / gTileset_Lilycove grassy pond metatiles (standard blue)
+# Verified gTileset_General / gTileset_Lilycove grassy pond metatiles (standard light blue)
 POND_PALETTE = {
     "TL":    0x14B0,  # Top-left grassy shore (elevation 1, collision 1)
     "T":     0x14B1,  # Top grassy shore (elevation 1, collision 1)
@@ -132,6 +132,40 @@ if __name__ == "__main__":
     )
     save_grid("data/layouts/SafariZone_South/map.bin", south_grid)
     print("Patched SafariZone_South successfully.")
+
+    # Area 4 (SafariZone_North):
+    # - Clear top tree row at x: 17..32, y: 34..35 and restore standalone tree crowns ([]) on y: 36
+    # - 6x3 light-blue pond at x: 21..26, y: 31..33 (with clean 0x3002 bottom lip auto-placed on y: 34)
+    north_grid = load_grid("data/layouts/SafariZone_North/map.bin")
+    apply_ascii_patch(
+        north_grid,
+        x0=17,
+        y0=34,
+        ascii_rows=[
+            "................",  # y = 34 (Clear tree crowns -> walkable ground)
+            "................",  # y = 35 (Clear tree trunks -> walkable ground)
+            "LRLRLRLRLRLRLRLR",  # y = 36 (Restore standalone rounded tree crowns)
+        ],
+        palette=POND_PALETTE,
+        custom_tiles={
+            "L": 0x31D4,  # Standalone tree top-left crown
+            "R": 0x31D5,  # Standalone tree top-right crown
+        },
+    )
+    apply_ascii_patch(
+        north_grid,
+        x0=21,
+        y0=31,
+        ascii_rows=[
+            "~~~~~~",  # y = 31 (Top grassy shore)
+            "~~~~~~",  # y = 32 (Open surfable/fishable water)
+            "~~~~~~",  # y = 33 (Open surfable/fishable water; y = 34 gets clean 0x3002 lip)
+            "______",  # y = 34 (Filled with LIP_L / LIP_M by row above)
+        ],
+        palette=POND_PALETTE,
+    )
+    save_grid("data/layouts/SafariZone_North/map.bin", north_grid)
+    print("Patched SafariZone_North successfully.")
 
     # Area 6 (SafariZone_Northeast):
     # - 4x4 deep-blue pond at x: 5..8, y: 27..30 (with clean 0x3002 bottom lip auto-placed on y: 31)
