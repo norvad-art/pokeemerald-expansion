@@ -162,7 +162,7 @@ if __name__ == "__main__":
     out_dir.mkdir(exist_ok=True)
     cache = build_metatile_cache()
 
-    for name in ["SafariZone_South", "SafariZone_North", "SafariZone_Northeast", "SafariZone_Southwest"]:
+    for name in ["SafariZone_South", "SafariZone_North", "SafariZone_Northeast", "SafariZone_Southwest", "SafariZone_Southeast", "SafariZone_Northwest"]:
         bin_path = f"data/layouts/{name}/map.bin"
         if Path(bin_path).exists():
             render_map_png(bin_path, out_dir / f"preview_{name}.png", cache, draw_grid=True)
