@@ -121,6 +121,7 @@
 - `data/maps/SafariZone_Northwest/map.json` *(Modified — set `MAPSEC_SAFARI_ZONE_NORTHWEST` + directional sign `bg_event` + 4 breakable rock `object_events`)*
 - `data/maps/SafariZone_Northwest/scripts.pory` *(Added — Northwest area directional sign script)*
 - `data/maps/SafariZone_Northwest/og_scripts.inc` *(Renamed from `scripts.inc`)*
+- `data/maps/Route121_SafariZoneEntrance/map.json`
 
 ---
 
