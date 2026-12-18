@@ -5,7 +5,7 @@ from pathlib import Path
 MAP_WIDTH = 40
 MAP_HEIGHT = 40
 
-# Verified gTileset_General / gTileset_Lilycove grassy pond metatiles
+# Verified gTileset_General / gTileset_Lilycove grassy pond metatiles (standard blue)
 POND_PALETTE = {
     "TL":    0x14B0,  # Top-left grassy shore (elevation 1, collision 1)
     "T":     0x14B1,  # Top grassy shore (elevation 1, collision 1)
@@ -16,8 +16,23 @@ POND_PALETTE = {
     "BL":    0x10B8,  # Bottom water row left bank
     "B":     0x10A1,  # Bottom water row open water
     "BR":    0x10BA,  # Bottom water row right bank
-    "LIP_L": 0x3002,  # Exact clean dark-green bottom pond lip (from SafariZone_Southwest y=20)
-    "LIP_M": 0x3002,  # Exact clean dark-green bottom pond lip (from SafariZone_Southwest y=20)
+    "LIP_L": 0x3002,  # Clean dark-green bottom pond lip (elevation 3, collision 0)
+    "LIP_M": 0x3002,  # Clean dark-green bottom pond lip (elevation 3, collision 0)
+}
+
+# Verified gTileset_General deep-blue grassy pond metatiles
+DEEP_POND_PALETTE = {
+    "TL":    0x1588,  # Top-left deep grassy shore (elevation 1, collision 1)
+    "T":     0x1589,  # Top deep grassy shore (elevation 1, collision 1)
+    "TR":    0x158A,  # Top-right deep grassy shore (elevation 1, collision 1)
+    "L":     0x1190,  # Left deep grassy shore (elevation 1, collision 0)
+    "W":     0x1170,  # Open deep pond water (elevation 1, collision 0 — surfable & fishable)
+    "R":     0x1192,  # Right deep grassy shore (elevation 1, collision 0)
+    "BL":    0x1190,  # Bottom water row left bank
+    "B":     0x1170,  # Bottom water row open water
+    "BR":    0x1192,  # Bottom water row right bank
+    "LIP_L": 0x3002,  # Clean dark-green bottom pond lip (elevation 3, collision 0)
+    "LIP_M": 0x3002,  # Clean dark-green bottom pond lip (elevation 3, collision 0)
 }
 
 def load_grid(path_str):
@@ -34,7 +49,7 @@ def save_grid(path_str, grid):
 def apply_ascii_patch(grid, x0, y0, ascii_rows, palette, ground_tile=0x3001, grass_tile=0x300D, custom_tiles=None):
     """
     Stamps an ASCII terrain block onto `grid` starting at (x0, y0):
-      '~' : Auto-tiled pond water + grassy top/side banks (with clean brown bottom lip on the row below)
+      '~' : Auto-tiled pond water + grassy top/side banks (with clean bottom lip on the row below)
       '.' : Cleared walkable light-green ground (e.g. removing 2x2 trees)
       'G' : Tall grass encounter tile
       '_' : Leave existing map tile unchanged
@@ -100,12 +115,9 @@ def apply_ascii_patch(grid, x0, y0, ascii_rows, palette, ground_tile=0x3001, gra
                     grid[(gy + 1) * MAP_WIDTH + gx] = palette["LIP_L"] if not west else palette["LIP_M"]
 
 if __name__ == "__main__":
-    south_grid = load_grid("data/layouts/SafariZone_South/map.bin")
-
     # Area 1 (SafariZone_South):
-    # - 6x3 pond at x: 21..26, y: 29..31 (with clean 0x31E8 bottom lip auto-placed on y: 32)
-    # - Clean walkable path on y: 33..34
-    # - New 6x4 tall grass meadow at x: 21..26, y: 35..38 (leaving y: 39 border trees untouched)
+    # - 6x3 pond at x: 21..26, y: 29..31 (with clean 0x3002 bottom lip auto-placed on y: 32)
+    south_grid = load_grid("data/layouts/SafariZone_South/map.bin")
     apply_ascii_patch(
         south_grid,
         x0=21,
@@ -113,11 +125,29 @@ if __name__ == "__main__":
         ascii_rows=[
             "~~~~~~",  # y = 29 (Top grassy shore)
             "~~~~~~",  # y = 30 (Open surfable/fishable water)
-            "~~~~~~",  # y = 31 (Open surfable/fishable water; y = 32 gets clean 0x31E8 lip)
+            "~~~~~~",  # y = 31 (Open surfable/fishable water; y = 32 gets clean 0x3002 lip)
             "______",  # y = 32 (Filled with LIP_L / LIP_M by row above)
         ],
         palette=POND_PALETTE,
     )
-
     save_grid("data/layouts/SafariZone_South/map.bin", south_grid)
     print("Patched SafariZone_South successfully.")
+
+    # Area 6 (SafariZone_Northeast):
+    # - 4x4 deep-blue pond at x: 5..8, y: 27..30 (with clean 0x3002 bottom lip auto-placed on y: 31)
+    northeast_grid = load_grid("data/layouts/SafariZone_Northeast/map.bin")
+    apply_ascii_patch(
+        northeast_grid,
+        x0=5,
+        y0=27,
+        ascii_rows=[
+            "~~~~",  # y = 27 (Top deep grassy shore)
+            "~~~~",  # y = 28 (Open deep surfable/fishable water)
+            "~~~~",  # y = 29 (Open deep surfable/fishable water)
+            "~~~~",  # y = 30 (Open deep surfable/fishable water; y = 31 gets clean 0x3002 lip)
+            "____",  # y = 31 (Filled with LIP_L / LIP_M by row above)
+        ],
+        palette=DEEP_POND_PALETTE,
+    )
+    save_grid("data/layouts/SafariZone_Northeast/map.bin", northeast_grid)
+    print("Patched SafariZone_Northeast successfully.")
