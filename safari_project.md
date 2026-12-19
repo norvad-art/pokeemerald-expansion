@@ -133,8 +133,12 @@
 
 ### Step #4 (Up Next): Safari Zone Vendor NPC, Evolution Candies & Catching Charm
 - **Location:** Place a Pokemart clerk NPC inside `Route121_SafariZoneEntrance` (displays standard Yen money box UI cleanly without conflicting with the in-zone Safari HUD).
-- **Shop Inventory:** Repels (`Repel`, `Super Repel`, `Max Repel`), `Escape Rope`, high-tier Berries for Pokeblock blending/throwing, `Rare Candy`, `Exp. Candy S/M/L`, Evolution Stones (`Fire`, `Water`, `Thunder`, `Leaf`, `Moon`, `Sun`), held evolution items (`King's Rock`, `Metal Coat`, `Dragon Scale`, `Upgrade`, `Deep Sea Tooth`, `Deep Sea Scale`), and `ITEM_LINKING_CORD`.
-- **Locked-In Catch-Rate Upgrade (Option B):** Sell **`ITEM_CATCHING_CHARM`** (e.g., 30,000-50,000 Yen) and add a `CheckBagHasItem(ITEM_CATCHING_CHARM, 1)` check in `Cmd_handleballthrow` (`src/battle_script_commands.c`) to permanently multiply Safari Ball catch odds by `1.5x`-`2.0x`.
+- **Streamlined Shop Inventory (No Pokeblocks/Blender Needed):**
+  - **Repels:** `Repel`, `Super Repel`, `Max Repel` (for filtering encounters by level).
+  - **Leveling Candies:** `Rare Candy`, `Exp. Candy S`, `Exp. Candy M`, `Exp. Candy L` (for quick Living Dex evolutions).
+  - **Evolution Stones:** `Fire Stone`, `Water Stone`, `Thunder Stone`, `Leaf Stone`, `Moon Stone`, `Sun Stone`.
+  - **Held & Special Evolution Items:** `King's Rock`, `Metal Coat`, `Dragon Scale`, `Upgrade`, `Deep Sea Tooth`, `Deep Sea Scale`, `Prism Scale` (for Feebas -> Milotic without Beauty stats), and `ITEM_LINKING_CORD` (for trade evolutions).
+- **Locked-In Catch-Rate Upgrade (Option B):** Sell **`ITEM_CATCHING_CHARM`** as a one-time key item purchase (e.g., 35,000 Yen) and add a `CheckBagHasItem(ITEM_CATCHING_CHARM, 1)` check in `Cmd_handleballthrow` (`src/battle_script_commands.c`) to permanently multiply Safari Ball catch odds by `1.5x`-`2.0x`.
 
 ### Step #5: In-Zone Pokemon Request NPCs (Research Bounties)
 - Place Researcher NPCs inside the Safari Zone Rest Houses who pay cash bounties for catching requested species (scanning both the active party and all 14 PC Boxes automatically).
