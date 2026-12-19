@@ -5744,6 +5744,17 @@ static u32 ComputeCaptureOdds(u32 wildMonBattler, u32 playerBattler)
     if (GetSafariZoneFlag())
         odds = odds * GetSafariZoneBallMultiplier() / 100;
 
+    if (CheckBagHasItem(ITEM_CATCHING_CHARM, 1))
+    {
+        u32 charmTier = VarGet(VAR_CATCHING_CHARM_TIER);
+        if (charmTier >= 3)
+            odds = odds * 210 / 100;
+        else if (charmTier == 2)
+            odds = odds * 170 / 100;
+        else
+            odds = odds * 135 / 100;
+    }
+
     u8 badgeCount = 0;
     for (u32 i = FLAG_BADGE01_GET; i < FLAG_BADGE01_GET + NUM_BADGES; i++)
     {
