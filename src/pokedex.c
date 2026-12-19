@@ -6032,3 +6032,422 @@ void LoadSpriteSilhouettePalette(u32 spriteId)
 {
     LoadPalette(sSizeScreenSilhouette_Pal, OBJ_PLTT_ID2(gSprites[spriteId].oam.paletteNum), PLTT_SIZE_4BPP);
 }
+
+// ============================================================================
+// Safari Museum: 17-Type Wings & 5 Fossil Egg Quests
+// ============================================================================
+
+#define MUSEUM_REWARD_PER_TYPE 5000
+
+static const enum Type sMuseumClassicTypes[17] =
+{
+    TYPE_NORMAL, TYPE_FIGHTING, TYPE_FLYING, TYPE_POISON,
+    TYPE_GROUND, TYPE_ROCK, TYPE_BUG, TYPE_GHOST,
+    TYPE_STEEL, TYPE_FIRE, TYPE_WATER, TYPE_GRASS,
+    TYPE_ELECTRIC, TYPE_PSYCHIC, TYPE_ICE, TYPE_DRAGON,
+    TYPE_DARK
+};
+
+static const u8 sMuseumTypeNames[17][10] =
+{
+    _("NORMAL"), _("FIGHTING"), _("FLYING"), _("POISON"),
+    _("GROUND"), _("ROCK"), _("BUG"), _("GHOST"),
+    _("STEEL"), _("FIRE"), _("WATER"), _("GRASS"),
+    _("ELECTRIC"), _("PSYCHIC"), _("ICE"), _("DRAGON"),
+    _("DARK")
+};
+
+static bool8 IsMuseumExcludedSpecies(enum Species species)
+{
+    enum Species root;
+
+    if (species == SPECIES_NONE || species >= NUM_SPECIES)
+        return TRUE;
+
+    if (gSpeciesInfo[species].isLegendary || gSpeciesInfo[species].isMythical)
+        return TRUE;
+
+    root = GetRootEvolutionSpecies(species);
+    switch (root)
+    {
+    case SPECIES_BULBASAUR:
+    case SPECIES_CHARMANDER:
+    case SPECIES_SQUIRTLE:
+    case SPECIES_CHIKORITA:
+    case SPECIES_CYNDAQUIL:
+    case SPECIES_TOTODILE:
+    case SPECIES_TREECKO:
+    case SPECIES_TORCHIC:
+    case SPECIES_MUDKIP:
+    case SPECIES_OMANYTE:
+    case SPECIES_KABUTO:
+    case SPECIES_LILEEP:
+    case SPECIES_ANORITH:
+    case SPECIES_AERODACTYL:
+        return TRUE;
+    default:
+        return FALSE;
+    }
+}
+
+static u32 GetMuseumTypeMask(void)
+{
+    return (u32)VarGet(VAR_MUSEUM_TYPES_LO) | (((u32)VarGet(VAR_MUSEUM_TYPES_HI) & 0x1) << 16);
+}
+
+static void SetMuseumTypeMask(u32 mask)
+{
+    u16 hiFlags = VarGet(VAR_MUSEUM_TYPES_HI) & ~0x1;
+    VarSet(VAR_MUSEUM_TYPES_LO, mask & 0xFFFF);
+    VarSet(VAR_MUSEUM_TYPES_HI, hiFlags | ((mask >> 16) & 0x1));
+}
+
+static u8 CountMuseumTypesFilled(u32 mask)
+{
+    u8 i, count = 0;
+    for (i = 0; i < 17; i++)
+    {
+        if (mask & (1 << i))
+            count++;
+    }
+    return count;
+}
+
+static void ProcessMuseumTypeDonationSpecies(enum Species species)
+{
+    u32 mask = GetMuseumTypeMask();
+    u8 newTypes = 0;
+    u8 i;
+    enum Type t1 = GetSpeciesType(species, 0);
+    enum Type t2 = GetSpeciesType(species, 1);
+
+    StringCopy(gStringVar1, GetSpeciesName(species));
+
+    for (i = 0; i < 17; i++)
+    {
+        if (sMuseumClassicTypes[i] == t1 || sMuseumClassicTypes[i] == t2)
+        {
+            if (!(mask & (1 << i)))
+            {
+                mask |= (1 << i);
+                newTypes++;
+            }
+        }
+    }
+
+    SetMuseumTypeMask(mask);
+
+    if (newTypes > 0)
+    {
+        u32 prize = newTypes * MUSEUM_REWARD_PER_TYPE;
+        AddMoney(&gSaveBlock1Ptr->money, prize);
+        ConvertIntToDecimalStringN(gStringVar2, prize, STR_CONV_MODE_LEFT_ALIGN, 6);
+        gSpecialVar_Result = 1; // New type(s) unlocked + prize paid
+    }
+    else
+    {
+        gSpecialVar_Result = 2; // Donated, but types were already filled
+    }
+}
+
+void Museum_DonatePartyTypeWing(void)
+{
+    u8 slot = gSpecialVar_0x8004;
+    enum Species species;
+
+    if (slot >= PARTY_SIZE)
+    {
+        gSpecialVar_Result = 0;
+        return;
+    }
+
+    if (GetMonData(&gPlayerParty[slot], MON_DATA_IS_EGG))
+    {
+        gSpecialVar_Result = 3; // Cannot donate Egg
+        return;
+    }
+
+    species = GetMonData(&gPlayerParty[slot], MON_DATA_SPECIES);
+    if (IsMuseumExcludedSpecies(species))
+    {
+        gSpecialVar_Result = 4; // Excluded (Legendary/Mythical/Starter/Fossil)
+        return;
+    }
+
+    if (CountPartyNonEggMons() <= 1)
+    {
+        gSpecialVar_Result = 5; // Must keep at least 1 Pokemon in party
+        return;
+    }
+
+    ZeroMonData(&gPlayerParty[slot]);
+    CompactPartySlots();
+    CalculatePlayerPartyCount();
+    ProcessMuseumTypeDonationSpecies(species);
+}
+
+void Museum_DonateBoxTypeWing(void)
+{
+    u8 boxId = VarGet(VAR_MON_BOX_ID);
+    u8 boxPos = VarGet(VAR_MON_BOX_POS);
+    enum Species species;
+
+    if (boxId >= TOTAL_BOXES_COUNT || boxPos >= IN_BOX_COUNT)
+    {
+        gSpecialVar_Result = 0;
+        return;
+    }
+
+    if (GetBoxMonDataAt(boxId, boxPos, MON_DATA_IS_EGG))
+    {
+        gSpecialVar_Result = 3;
+        return;
+    }
+
+    species = GetBoxMonDataAt(boxId, boxPos, MON_DATA_SPECIES);
+    if (species == SPECIES_NONE)
+    {
+        gSpecialVar_Result = 0;
+        return;
+    }
+
+    if (IsMuseumExcludedSpecies(species))
+    {
+        gSpecialVar_Result = 4;
+        return;
+    }
+
+    ZeroBoxMonAt(boxId, boxPos);
+    ProcessMuseumTypeDonationSpecies(species);
+}
+
+void Museum_BufferTypeWingStatus(void)
+{
+    u32 mask = GetMuseumTypeMask();
+    u8 filled = CountMuseumTypesFilled(mask);
+    u16 dexCaught = GetNationalPokedexCount(FLAG_GET_CAUGHT);
+    u8 i, listed = 0;
+    u8 *dst = gStringVar2;
+
+    ConvertIntToDecimalStringN(gStringVar1, filled, STR_CONV_MODE_LEFT_ALIGN, 2);
+
+    if (filled >= 17)
+    {
+        StringCopy(gStringVar2, _("ALL 17 WINGS COMPLETE!"));
+    }
+    else
+    {
+        *dst = EOS;
+        for (i = 0; i < 17; i++)
+        {
+            if (!(mask & (1 << i)))
+            {
+                if (listed > 0)
+                    dst = StringAppend(dst, _(", "));
+                dst = StringAppend(dst, sMuseumTypeNames[i]);
+                listed++;
+                if (listed >= 6)
+                {
+                    StringAppend(dst, _("..."));
+                    break;
+                }
+            }
+        }
+    }
+
+    // Return milestone unlock codes in VAR_RESULT:
+    // 1 = MysticTicket ready (10+ types), 2 = Old Sea Map ready (17 types + 250 dex), 0 = none
+    if (filled >= 17 && dexCaught >= 250 && !FlagGet(FLAG_RECEIVED_OLD_SEA_MAP))
+        gSpecialVar_Result = 2;
+    else if (filled >= 10 && !FlagGet(FLAG_RECEIVED_MYSTIC_TICKET))
+        gSpecialVar_Result = 1;
+    else
+        gSpecialVar_Result = 0;
+}
+static const enum Species sFossilQuestRequiredSpecies[20] =
+{
+    // 0..3: Omanyte Egg
+    SPECIES_OCTILLERY, SPECIES_CLOYSTER, SPECIES_TENTACRUEL, SPECIES_STARMIE,
+    // 4..7: Kabuto Egg
+    SPECIES_SCYTHER, SPECIES_PINSIR, SPECIES_KINGLER, SPECIES_CRAWDAUNT,
+    // 8..11: Lileep Egg
+    SPECIES_TANGELA, SPECIES_BELLOSSOM, SPECIES_VILEPLUME, SPECIES_VICTREEBEL,
+    // 12..15: Anorith Egg
+    SPECIES_HERACROSS, SPECIES_GLIGAR, SPECIES_ARIADOS, SPECIES_VENOMOTH,
+    // 16..19: Aerodactyl Egg
+    SPECIES_DRAGONAIR, SPECIES_SKARMORY, SPECIES_CHARIZARD, SPECIES_CROBAT
+};
+
+static u32 GetMuseumFossilProgressMask(void)
+{
+    return (u32)VarGet(VAR_MUSEUM_FOSSIL_PROGRESS_LO)
+        | ((u32)VarGet(VAR_MUSEUM_FOSSIL_PROGRESS_HI) << 16);
+}
+
+static void SetMuseumFossilProgressMask(u32 mask)
+{
+    VarSet(VAR_MUSEUM_FOSSIL_PROGRESS_LO, mask & 0xFFFF);
+    VarSet(VAR_MUSEUM_FOSSIL_PROGRESS_HI, (mask >> 16) & 0xFFFF);
+}
+
+static bool8 ProcessFossilQuestSpecies(enum Species species)
+{
+    u32 mask = GetMuseumFossilProgressMask();
+    u8 i;
+
+    StringCopy(gStringVar1, GetSpeciesName(species));
+
+    // Bit 0: Relicanth unlocks Paleontology Wing
+    if (species == SPECIES_RELICANTH)
+    {
+        if (mask & 0x1)
+        {
+            gSpecialVar_Result = 2; // Already donated
+            return FALSE;
+        }
+        SetMuseumFossilProgressMask(mask | 0x1);
+        gSpecialVar_Result = 10; // Paleontology Wing unlocked!
+        return TRUE;
+    }
+
+    if (!(mask & 0x1))
+    {
+        gSpecialVar_Result = 6; // Wing still locked until Relicanth is donated
+        return FALSE;
+    }
+
+    for (i = 0; i < 20; i++)
+    {
+        if (sFossilQuestRequiredSpecies[i] == species)
+        {
+            u32 bit = (1 << (i + 1));
+            if (mask & bit)
+            {
+                gSpecialVar_Result = 2; // Already donated this species
+                return FALSE;
+            }
+            SetMuseumFossilProgressMask(mask | bit);
+            gSpecialVar_Result = 1; // Accepted for Fossil Quest!
+            return TRUE;
+        }
+    }
+
+    gSpecialVar_Result = 4; // Not a requested Paleontology specimen
+    return FALSE;
+}
+
+void Museum_DonatePartyFossilQuest(void)
+{
+    u8 slot = gSpecialVar_0x8004;
+    enum Species species;
+
+    if (slot >= PARTY_SIZE)
+    {
+        gSpecialVar_Result = 0;
+        return;
+    }
+
+    if (GetMonData(&gPlayerParty[slot], MON_DATA_IS_EGG))
+    {
+        gSpecialVar_Result = 3;
+        return;
+    }
+
+    if (CountPartyNonEggMons() <= 1)
+    {
+        gSpecialVar_Result = 5;
+        return;
+    }
+
+    species = GetMonData(&gPlayerParty[slot], MON_DATA_SPECIES);
+    if (ProcessFossilQuestSpecies(species))
+    {
+        ZeroMonData(&gPlayerParty[slot]);
+        CompactPartySlots();
+        CalculatePlayerPartyCount();
+    }
+}
+
+void Museum_DonateBoxFossilQuest(void)
+{
+    u8 boxId = VarGet(VAR_MON_BOX_ID);
+    u8 boxPos = VarGet(VAR_MON_BOX_POS);
+    enum Species species;
+
+    if (boxId >= TOTAL_BOXES_COUNT || boxPos >= IN_BOX_COUNT)
+    {
+        gSpecialVar_Result = 0;
+        return;
+    }
+
+    if (GetBoxMonDataAt(boxId, boxPos, MON_DATA_IS_EGG))
+    {
+        gSpecialVar_Result = 3;
+        return;
+    }
+
+    species = GetBoxMonDataAt(boxId, boxPos, MON_DATA_SPECIES);
+    if (species == SPECIES_NONE)
+    {
+        gSpecialVar_Result = 0;
+        return;
+    }
+
+    if (ProcessFossilQuestSpecies(species))
+        ZeroBoxMonAt(boxId, boxPos);
+}
+
+void Museum_BufferFossilQuestStatus(void)
+{
+    u32 mask = GetMuseumFossilProgressMask();
+    u8 setIdx, j;
+
+    if (!(mask & 0x1))
+    {
+        gSpecialVar_Result = 0; // Locked (needs Relicanth)
+        return;
+    }
+
+    gSpecialVar_Result = 1; // Unlocked
+    // Buffer counts for the 5 sets into gStringVar1 as "X/4, X/4, X/4, X/4, X/4"
+    gStringVar1[0] = EOS;
+    for (setIdx = 0; setIdx < 5; setIdx++)
+    {
+        u8 count = 0;
+        u8 numStr[4];
+        for (j = 0; j < 4; j++)
+        {
+            if (mask & (1 << (setIdx * 4 + j + 1)))
+                count++;
+        }
+        if (setIdx > 0)
+            StringAppend(gStringVar1, _(", "));
+        ConvertIntToDecimalStringN(numStr, count, STR_CONV_MODE_LEFT_ALIGN, 1);
+        StringAppend(gStringVar1, numStr);
+        StringAppend(gStringVar1, _("/4"));
+    }
+}
+
+// Input VAR_0x8004 = fossil set index (0=Omanyte, 1=Kabuto, 2=Lileep, 3=Anorith, 4=Aerodactyl)
+// Output VAR_RESULT = 0 (incomplete), 1 (ready to claim!), 2 (already claimed)
+void Museum_CheckFossilEggReady(void)
+{
+    u8 setIdx = gSpecialVar_0x8004;
+    u32 mask = GetMuseumFossilProgressMask();
+    u16 claimed = VarGet(VAR_MUSEUM_FOSSIL_EGGS_CLAIMED);
+    u32 neededMask = (0xF << (setIdx * 4 + 1));
+
+    if (claimed & (1 << setIdx))
+        gSpecialVar_Result = 2;
+    else if ((mask & 0x1) && ((mask & neededMask) == neededMask))
+        gSpecialVar_Result = 1;
+    else
+        gSpecialVar_Result = 0;
+}
+
+void Museum_MarkFossilEggClaimed(void)
+{
+    u8 setIdx = gSpecialVar_0x8004;
+    u16 claimed = VarGet(VAR_MUSEUM_FOSSIL_EGGS_CLAIMED);
+    VarSet(VAR_MUSEUM_FOSSIL_EGGS_CLAIMED, claimed | (1 << setIdx));
+}
