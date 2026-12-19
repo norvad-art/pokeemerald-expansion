@@ -60,23 +60,28 @@
 ### 7. Gen 1-3 Wild Encounter Tables & Breakable Rock Expansion (`src/data/wild_encounters.json` & `data/maps/SafariZone_*/map.json`)
 - **Breakable Rocks Added (`map.json`):** Added 4 `OBJ_EVENT_GFX_BREAKABLE_ROCK` objects (`EventScript_RockSmash`, `FLAG_TEMP_11`..`14`) to `SafariZone_South`, `SafariZone_Southeast`, `SafariZone_Southwest`, and `SafariZone_Northwest` (`SafariZone_North` and `SafariZone_Northeast` already had 6 and 5 rocks respectively), expanding total active wild encounter slots from 127 to **147 slots** across all 6 areas.
 - **147-Slot Wild Encounter Tables (`src/data/wild_encounters.json`):**
-  - Configured `12` Land + `5` Rock Smash (`encounter_rate: 45`) on all 6 maps, plus `5` Water (`encounter_rate: 9`) + `10` Fishing (`encounter_rate: 35`) on `Southeast`, `Southwest`, and `Northwest` (the 3 maps with water tiles).
+  - Configured `12` Land + `5` Rock Smash (`encounter_rate: 45`) + `5` Water (`encounter_rate: 9`) + `10` Fishing (`encounter_rate: 35`) across all 6 Safari Zone areas (162 total active encounter slots including Area 1, 4, and 6 ponds).
   - **Themed Level Curve (`Lv. 10-45`):** Scales from `Lv. 10-25` for common meadow/forest/pond species up to `Lv. 30-45` for rare, pseudo-legendary, and legendary encounters for natural progression, low Living Dex candy grind, and strategic **Repel** filtering.
   - **All 9 Starters Catchable in Wild (`4%-5%`):** Kanto starters (`Bulbasaur`, `Charmander`, `Squirtle`) in `South`; Johto starters (`Chikorita`, `Cyndaquil`, `Totodile`) in `Southwest`; Hoenn starters (`Treecko`, `Torchic`, `Mudkip`) in `Southeast`.
-  - **All 5 Gen 1-3 Fossils in Rock Smash (`4%-5%`):** `Omanyte` & `Kabuto` in `Southeast`; `Lileep`, `Anorith`, & `Aerodactyl` in `Northeast`.
   - **11 Roaming/Minor Legendaries in Rare Wild Slots (`1%-4%`):** `Suicune` (`Southeast` Surf), `Latias` (`Southwest` Surf), `Raikou` (`North` Land), `Registeel` (`North` Rock Smash), `Moltres` & `Entei` (`Northeast` Land), `Zapdos` & `Latios` (`Northwest` Land), `Articuno` (`Northwest` Surf), and `Regirock` & `Regice` (`Northwest` Rock Smash).
-  - **Clean Rock Smash Pools:** Non-rock species (`Krabby`, `Corphish`, `Shellder`, `Slowpoke`, `Venonat`, `Paras`, `Nincada`, `Heracross`, `Sneasel`) were placed in Land, Water, or Fishing tables so Rock Smash exclusively features rock/ground/ruin species (`Diglett`, `Sandshrew`, `Cubone`, `Onix`, `Shuckle`, `Geodude`, `Nosepass`, `Corsola`, `Pineco`, `Seedot`, `Ledyba`, `Spinarak`, `Pinsir`, `Unown`, `Baltoy`, `Lunatone`, `Solrock`, `Aron`, `Rhyhorn`, `Swinub`, `Snorunt`, `Swablu`), Fossils, and Regis.
+  - **Clean Rock Smash Pools:** Non-rock species (`Krabby`, `Corphish`, `Shellder`, `Slowpoke`, `Venonat`, `Paras`, `Nincada`, `Heracross`, `Sneasel`) were placed in Land, Water, or Fishing tables so Rock Smash exclusively features rock/ground/ruin species (`Diglett`, `Sandshrew`, `Cubone`, `Onix`, `Shuckle`, `Geodude`, `Nosepass`, `Corsola`, `Pineco`, `Seedot`, `Ledyba`, `Spinarak`, `Pinsir`, `Unown`, `Baltoy`, `Lunatone`, `Solrock`, `Aron`, `Rhyhorn`, `Swinub`, `Snorunt`, `Swablu`) and Regis.
 
 ### 8. Browser-Based Map Patching, PNG Preview Renderer & Area 1 Pond Expansion
 - **ASCII Auto-Tiler Map Patcher (`tools/patch_safari_ponds.py`):** Built a Python map patcher that edits `40x40` `map.bin` layouts directly on the GitHub Actions runner using an ASCII grid (`~` = auto-tiled water + shoreline borders, `.` = cleared walkable ground, `G` = encounter tall grass, `_` = unchanged). Verified the exact `gTileset_General` / `gTileset_Lilycove` grassy pond metatile palette (`0x14B0..0x14B2` top shore, `0x10B8` / `0x10A1` / `0x10BA` open water & side banks, and `0x3002` clean dark-green grass bottom pond lip).
 - **Area 1 (`SafariZone_South`) Pond & Meadow Layout:**
   - Placed a `6x3` surfable/fishable pond in the central meadow at `x: 21..26, y: 29..31` with its clean bottom shoreline lip (`0x3002`) on `y: 32`.
   - Added a `2`-row walkable path strip (`y: 33..34`) and a new `6x4` encounter tall grass patch (`0x300D`) in the south clearing (`x: 21..26, y: 35..38`), keeping the south border trees (`y: 39`) intact.
-- **Fast PNG Map & Tileset Preview Pipeline (`tools/render_safari_preview.py` & `.github/workflows/preview_maps.yml`):** Created a ~15-second GitHub Actions workflow using `Pillow` to composite `tiles.png`, `metatiles.bin`, and `.pal` files from `primary/general` and `secondary/lilycove` (`NUM_TILES_IN_PRIMARY = 512`, `NUM_METATILES_IN_PRIMARY = 512`) into coordinate-labeled `640x640` PNG previews (`preview_SafariZone_*.png`) plus a hex-indexed `preview_tileset_reference.png` sheet.
-- **Dedicated Pond ROM Build Workflow (`.github/workflows/safari_ponds_ci.yml`):** Added a separate CI workflow that runs `tools/patch_safari_ponds.py` prior to `make` and caches `build/` against `tools/patch_safari_ponds.py`, preserving `.github/workflows/safari_ci.yml` as an untouched fallback.
 
+• Fast PNG Map & Tileset Preview Pipeline (tools/render_safari_preview.py & .github/workflows/preview_maps.yml): Created a ~15-second GitHub Actions workflow using Pillow to composite tiles.png, metatiles.bin, and .pal files from primary/general and secondary/lilycove (NUM_TILES_IN_PRIMARY = 512, NUM_METATILES_IN_PRIMARY = 512) into coordinate-labeled 640x640 PNG previews (preview_SafariZone_*.png) plus a hex-indexed preview_tileset_reference.png sheet.
+• Dedicated Pond ROM Build Workflow (.github/workflows/safari_ponds_ci.yml): Added a separate CI workflow that runs tools/patch_safari_ponds.py prior to make and caches build/ against tools/patch_safari_ponds.py, preserving .github/workflows/safari_ci.yml as an untouched fallback.
+
+---
+
+### `safari_project.md` — Part 2 of 3 (Completed Features 9–11 & File Inventory)
+
+```markdown
 ### 9. Museum Curator NPC & Slateport Oceanic Museum Warp Connection
-- **Curator NPC (`data/maps/SafariZone_South/map.json` & `scripts.pory`):** Placed `OBJ_EVENT_GFX_OLD_MAN` at `(26, 24)` (`SafariZone_South_EventScript_MuseumCurator`) with a `MSGBOX_YESNO` prompt that hides Team Aqua grunts (`FLAG_HIDE_SLATEPORT_CITY_OCEANIC_MUSEUM_AQUA_GRUNTS`) and warps the player into `MAP_SLATEPORT_CITY_OCEANIC_MUSEUM_1F` at `(9, 7)`, plus a dedicated return warp at `(26, 25)` (`warp_id: 1`).
+- **Curator NPC (`data/maps/SafariZone_South/map.json` & `scripts.pory`):** Placed `OBJ_EVENT_GFX_OLD_MAN` at `(26, 24)` (`SafariZone_South_EventScript_MuseumCurator`) with a `MSGBOX_YESNO` prompt that hides Team Aqua grunts (`FLAG_HIDE_SLATEPORT_CITY_OCEANIC_MUSEUM_AQUA_GRUNTS`), ensures Capt. Stern is visible (`clearflag(FLAG_HIDE_SLATEPORT_CITY_OCEANIC_MUSEUM_2F_CAPTAIN_STERN)`), and warps the player into `MAP_SLATEPORT_CITY_OCEANIC_MUSEUM_1F` at `(9, 7)`, plus a dedicated return warp at `(26, 25)` (`warp_id: 1`).
 - **Museum Interior Setup (`data/maps/SlateportCity_OceanicMuseum_1F/map.json` & `2F/map.json`):** Enabled `allow_running: true` on both floors, removed the 50 Yen entrance fee `coord_events` on `1F`, and retargeted the south exit warps at `(9, 8)` and `(10, 8)` directly back to `MAP_SAFARI_ZONE_SOUTH` (`dest_warp_id: 1`).
 - **Step Counter Pause (`src/safari_zone.c`):** Updated `SafariZoneTakeStep()` to skip decrementing `sSafariZoneStepCounter` while inside `MAP_SLATEPORT_CITY_OCEANIC_MUSEUM_1F` or `MAP_SLATEPORT_CITY_OCEANIC_MUSEUM_2F` so exploring the Museum preserves Safari steps and balls.
 
@@ -87,6 +92,14 @@
   - Added 3-tier purchase/upgrade flow at the Mart Clerk: **Tier 1** (`10,000 Yen` -> `1.35x` catch odds + grants `ITEM_CATCHING_CHARM`), **Tier 2** (`25,000 Yen` -> `1.70x` catch odds), and **Tier 3** (`50,000 Yen` -> `2.10x` catch odds).
   - Hooked `VAR_CATCHING_CHARM_TIER` into `ComputeCaptureOdds()` in `src/battle_script_commands.c`.
 
+### 11. Safari Museum System (17-Type Wings, 5 Fossil Egg Quests & Donation Protection)
+- **Save Variables (`include/constants/vars.h`):** Allocated `VAR_MUSEUM_TYPES_LO` (`0x40FB`), `VAR_MUSEUM_TYPES_HI` (`0x40FC`), `VAR_MUSEUM_FOSSIL_PROGRESS_LO` (`0x40FD`), `VAR_MUSEUM_FOSSIL_PROGRESS_HI` (`0x40FE`), and `VAR_MUSEUM_FOSSIL_EGGS_CLAIMED` (`0x40FF`).
+- **C Backend & Specials (`src/pokedex.c`, `include/pokedex.h`, `data/specials.inc`):**
+  - Supports donating directly from **PC Boxes** (`chooseboxmon`) or **Party** (`ChoosePartyMon`) while enforcing keeping at least 1 party member.
+  - **17-Type Wings (`SlateportCity_OceanicMuseum_1F`):** Accepts regular Pokemon only (excludes Eggs, Legendaries/Mythicals, all 9 Starter lines, and all 5 Fossil lines), tracks all 17 classic Gen 1-3 types, pays **5,000 Yen** per newly filled Type Wing (`85,000 Yen` total), and awards **`ITEM_MYSTIC_TICKET`** at **10/17** wings (`FLAG_RECEIVED_MYSTIC_TICKET`) and **`ITEM_OLD_SEA_MAP`** at **17/17 wings + 250 Pokedex caught** (`FLAG_RECEIVED_OLD_SEA_MAP`).
+  - **2F Paleontology Wing & 5 Fossil Egg Quests (`SlateportCity_OceanicMuseum_2F` Capt. Stern):** Unlocks upon donating **`SPECIES_RELICANTH`** (1% Super Rod in `SafariZone_North`), then accepts the 4 required evolved specimens for each of the 5 exclusive Fossil Eggs (`Omanyte`, `Kabuto`, `Lileep`, `Anorith`, `Aerodactyl` — explicitly allowing `Charizard` for the Aerodactyl set) and awards Level 5 Eggs via `giveegg`.
+  - **Triple Donation Protection:** Automatically blocks donating any Pokemon that has a **PC Marking** (`MON_DATA_MARKINGS != 0`, e.g., Heart/Circle/Square/Triangle in PC), is **holding any item** (`MON_DATA_HELD_ITEM != ITEM_NONE`), or is stored in **Box 14** (protected Living Dex box).
+
 ---
 
 ## Inventory of Modified & Added Files
@@ -94,9 +107,9 @@
 ### C Source & Header Files
 - `src/new_game.c` *(Modified — intro truck skip)*
 - `src/overworld.c` *(Modified — direct warp into Birch's Lab)*
-- `src/pokedex.c` *(Modified — catch-only dex registration, full evolutionary branch unlock, milestone grant checks)*
-- `include/pokedex.h` *(Modified — milestone grant helper declarations)*
-- `include/constants/vars.h` *(Modified — allocated `VAR_POKEDEX_MILESTONE_TIER`, `VAR_PENDING_GRANT_YEN_LO`, `VAR_PENDING_GRANT_YEN_HI`, `VAR_CATCHING_CHARM_TIER`)*
+- `src/pokedex.c` *(Modified — catch-only dex registration, full evolutionary branch unlock, milestone grant checks, Safari Museum 17-Type Wing & 5 Fossil Egg quest backend + PC Marking/Held-Item/Box 14 protection)*
+- `include/pokedex.h` *(Modified — milestone grant & Safari Museum helper declarations)*
+- `include/constants/vars.h` *(Modified — allocated `VAR_POKEDEX_MILESTONE_TIER`, `VAR_PENDING_GRANT_YEN_LO`, `VAR_PENDING_GRANT_YEN_HI`, `VAR_CATCHING_CHARM_TIER`, `VAR_MUSEUM_TYPES_LO`, `VAR_MUSEUM_TYPES_HI`, `VAR_MUSEUM_FOSSIL_PROGRESS_LO`, `VAR_MUSEUM_FOSSIL_PROGRESS_HI`, `VAR_MUSEUM_FOSSIL_EGGS_CLAIMED`)*
 - `src/field_control_avatar.c` *(Modified — overworld PokeNav grant notification trigger)*
 - `src/safari_zone.c` *(Modified — paused Safari Zone step drain inside `SlateportCity_OceanicMuseum_1F` and `2F`)*
 - `src/battle_script_commands.c` *(Modified — applied 3-tier `ITEM_CATCHING_CHARM` catch rate multipliers in `ComputeCaptureOdds()`)*
@@ -106,7 +119,8 @@
 - `data/region_map/region_map_layout.h` *(Modified — updated region map layout grid for Safari Zone sectors)*
 - `data/scripts/pokedex_milestones.inc` *(Added — Prof. Birch PokeNav grant notification script)*
 - `data/event_scripts.s` *(Modified — included `data/scripts/pokedex_milestones.inc`)*
-- `src/data/wild_encounters.json` *(Modified — configured 147 custom Gen 1-3 wild encounter slots across all 6 Safari Zone areas)*
+- `data/specials.inc` *(Modified — registered `Museum_*` specials)*
+- `src/data/wild_encounters.json` *(Modified — configured custom Gen 1-3 wild encounter slots across all 6 Safari Zone areas, including Area 1, 4, and 6 pond water & fishing encounters)*
 
 ### Tools & GitHub Actions Workflows
 - `tools/patch_safari_ponds.py` *(Added — ASCII auto-tiler for Safari Zone `map.bin` ponds, tree clearings, and tall grass patches; currently patches Area 1 `SafariZone_South`)*
@@ -139,15 +153,19 @@
 - `data/maps/SafariZone_Northwest/scripts.pory` *(Added — Northwest area directional sign script)*
 - `data/maps/SafariZone_Northwest/og_scripts.inc` *(Renamed from `scripts.inc`)*
 - `data/maps/SlateportCity_OceanicMuseum_1F/map.json` *(Modified — enabled `allow_running: true`, removed 50 Yen entrance fee `coord_events`, and retargeted south exit warps back to `MAP_SAFARI_ZONE_SOUTH`)*
+- `data/maps/SlateportCity_OceanicMuseum_1F/scripts.pory` *(Added — 17-Type Wing Gallery donation & MysticTicket / Old Sea Map reward script)*
+- `data/maps/SlateportCity_OceanicMuseum_1F/og_scripts.inc` *(Renamed from `scripts.inc`)*
 - `data/maps/SlateportCity_OceanicMuseum_2F/map.json` *(Modified — enabled `allow_running: true`)*
+- `data/maps/SlateportCity_OceanicMuseum_2F/scripts.pory` *(Added — Paleontology Wing Relicanth unlock & 5 Fossil Egg quest script)*
+- `data/maps/SlateportCity_OceanicMuseum_2F/og_scripts.inc` *(Renamed from `scripts.inc`)*
 
 ---
 
 ## Roadmap & Milestones
 
 ### Map & Encounter Follow-Up [COMPLETED]
-- **Area 1 (`MAP_SAFARI_ZONE_SOUTH`) Water & Fishing Encounters:** Add `water_mons` (`5` slots) and `fishing_mons` (`10` slots) in `src/data/wild_encounters.json` for the new Area 1 pond.
-- **Area 4 (`SafariZone_North`) & Area 6 (`SafariZone_Northeast`) Ponds & Encounters:** Use `preview_SafariZone_North.png` and `preview_SafariZone_Northeast.png` to map out bodies of water (and any tree clearings/tall grass) in `tools/patch_safari_ponds.py`, then add `water_mons` and `fishing_mons` to both maps in `src/data/wild_encounters.json`.
+- **Area 1 (`MAP_SAFARI_ZONE_SOUTH`) Water & Fishing Encounters:** Added `water_mons` (`5` slots) and `fishing_mons` (`10` slots) in `src/data/wild_encounters.json` for the new Area 1 pond.
+- **Area 4 (`SafariZone_North`) & Area 6 (`SafariZone_Northeast`) Ponds & Encounters:** Verified vanilla ponds in `preview_SafariZone_North.png` (`x: 16..20, y: 34..38`) and `preview_SafariZone_Northeast.png` (`x: 5..9, y: 27..30`) and verified their `water_mons` (`5` slots) and `fishing_mons` (`10` slots) in `src/data/wild_encounters.json`.
 
 ### Step #4 [COMPLETED]: Safari Zone Vendor NPC, Evolution Candies & Catching Charm
 - **Status:** Completed and implemented across `include/constants/vars.h`, `src/battle_script_commands.c`, `data/maps/Route121_SafariZoneEntrance/map.json`, and `data/maps/Route121_SafariZoneEntrance/scripts.pory`.
@@ -162,12 +180,17 @@
   - **Tier 2 (`25,000 Yen`):** Upgrades to Lv. 2 -> `1.70x` catch odds.
   - **Tier 3 (`50,000 Yen`):** Maxes out at Lv. 3 -> `2.10x` catch odds.
 
-### Step #5 (Up Next): In-Zone Pokemon Request NPCs (Research Bounties)
-- Place Researcher NPCs inside the Safari Zone Rest Houses who pay cash bounties for catching requested species (scanning both the active party and all 14 PC Boxes automatically).
+### Part 2 [COMPLETED]: Safari Museum (17-Type Wings & 5 Fossil Egg Quests)
+- **Status:** Completed and implemented across `include/constants/vars.h`, `include/pokedex.h`, `src/pokedex.c`, `data/specials.inc`, `data/maps/SafariZone_South/scripts.pory`, and `data/maps/SlateportCity_OceanicMuseum_1F` & `2F`.
+- **Features:** Supports PC Box (`chooseboxmon`) and Party (`ChoosePartyMon`) donations, 17-Type Wing cash prizes (`5,000 Yen` per new type) + `ITEM_MYSTIC_TICKET` (10/17) + `ITEM_OLD_SEA_MAP` (17/17 + 250 Dex), `Relicanth` Paleontology Wing unlock, all 5 Fossil Egg quests (`Omanyte`, `Kabuto`, `Lileep`, `Anorith`, `Aerodactyl`), and PC Marking / Held-Item / Box 14 donation protection.
+
+### Step #5 (Up Next): In-Zone Pokemon Request NPCs (Research Bounties) & Event Island Pilot
+- Place Researcher NPCs across the Safari Zone Rest Houses / areas who pay cash bounties for catching requested species (scanning both the active party and all 14 PC Boxes automatically).
+- Add a Safari Zone Pilot NPC who checks `ITEM_MYSTIC_TICKET` / `ITEM_OLD_SEA_MAP` and warps the player to Navel Rock (`Lugia` / `Ho-Oh`) and Faraway Island (`Mew`).
 
 ### Step #6: In-Zone NPC Trades (`src/data/ingame_trades.h` + `scripts.pory`)
-- Add NPC collectors in the Rest Houses to provide:
-  - **Exclusive Box-Art & Mythical Legendaries (10):** `Mewtwo`, `Mew`, `Lugia`, `Ho-Oh`, `Celebi`, `Kyogre`, `Groudon`, `Rayquaza`, `Jirachi`, `Deoxys`.
+- Add NPC collectors in the Rest Houses / Safari Zone to provide:
+  - **Exclusive Box-Art & Mythical Legendaries:** `Mewtwo`, `Celebi`, `Kyogre`, `Groudon`, `Rayquaza`, `Jirachi`, `Deoxys` (plus `Mew`, `Lugia`, `Ho-Oh` if not caught via Event Islands).
   - **Special Exclusive Species (3):** `Porygon`, `Ditto`, `Smeargle`.
   - **Remaining Standard Gen 1-3 Families (~40 lines)** not covered in `wild_encounters.json`.
   - **Locked-In Backup Trades:** All **9 Starters** (`Bulbasaur`, `Charmander`, `Squirtle`, `Chikorita`, `Cyndaquil`, `Totodile`, `Treecko`, `Torchic`, `Mudkip`) and all **22 non-fossil, non-Regi Rock Smash species** (`Diglett`, `Sandshrew`, `Cubone`, `Onix`, `Shuckle`, `Geodude`, `Nosepass`, `Corsola`, `Pineco`, `Seedot`, `Ledyba`, `Spinarak`, `Pinsir`, `Unown`, `Baltoy`, `Lunatone`, `Solrock`, `Aron`, `Rhyhorn`, `Swinub`, `Snorunt`, `Swablu`) so players can obtain them either via wild encounters or Rest House trades.
