@@ -6153,6 +6153,7 @@ static void ProcessMuseumTypeDonationSpecies(enum Species species)
 void Museum_DonatePartyTypeWing(void)
 {
     u8 slot = gSpecialVar_0x8004;
+    struct Pokemon *party = gParties[B_TRAINER_PLAYER];
     enum Species species;
 
     if (slot >= PARTY_SIZE)
@@ -6161,20 +6162,20 @@ void Museum_DonatePartyTypeWing(void)
         return;
     }
 
-    if (GetMonData(&gPlayerParty[slot], MON_DATA_IS_EGG))
+    if (GetMonData(&party[slot], MON_DATA_IS_EGG))
     {
         gSpecialVar_Result = 3; // Cannot donate Egg
         return;
     }
 
-    if (GetMonData(&gPlayerParty[slot], MON_DATA_HELD_ITEM) != ITEM_NONE
-     || GetMonData(&gPlayerParty[slot], MON_DATA_MARKINGS) != 0)
+    if (GetMonData(&party[slot], MON_DATA_HELD_ITEM) != ITEM_NONE
+     || GetMonData(&party[slot], MON_DATA_MARKINGS) != 0)
     {
         gSpecialVar_Result = 7; // Protected by held item or PC marking
         return;
     }
 
-    species = GetMonData(&gPlayerParty[slot], MON_DATA_SPECIES);
+    species = GetMonData(&party[slot], MON_DATA_SPECIES);
     if (IsMuseumExcludedSpecies(species))
     {
         gSpecialVar_Result = 4; // Excluded (Legendary/Mythical/Starter/Fossil)
@@ -6187,11 +6188,12 @@ void Museum_DonatePartyTypeWing(void)
         return;
     }
 
-    ZeroMonData(&gPlayerParty[slot]);
+    ZeroMonData(&party[slot]);
     CompactPartySlots();
     CalculatePlayerPartyCount();
     ProcessMuseumTypeDonationSpecies(species);
 }
+
 
 void Museum_DonateBoxTypeWing(void)
 {
@@ -6242,6 +6244,11 @@ void Museum_DonateBoxTypeWing(void)
     ProcessMuseumTypeDonationSpecies(species);
 }
 
+static const u8 sMuseumText_AllWingsComplete[] = _("ALL 17 WINGS COMPLETE!");
+static const u8 sMuseumText_CommaSpace[] = _(", ");
+static const u8 sMuseumText_Ellipsis[] = _("...");
+static const u8 sMuseumText_OutOfFour[] = _("/4");
+
 void Museum_BufferTypeWingStatus(void)
 {
     u32 mask = GetMuseumTypeMask();
@@ -6254,7 +6261,7 @@ void Museum_BufferTypeWingStatus(void)
 
     if (filled >= 17)
     {
-        StringCopy(gStringVar2, _("ALL 17 WINGS COMPLETE!"));
+        StringCopy(gStringVar2, sMuseumText_AllWingsComplete);
     }
     else
     {
@@ -6264,12 +6271,12 @@ void Museum_BufferTypeWingStatus(void)
             if (!(mask & (1 << i)))
             {
                 if (listed > 0)
-                    dst = StringAppend(dst, _(", "));
+                    dst = StringAppend(dst, sMuseumText_CommaSpace);
                 dst = StringAppend(dst, sMuseumTypeNames[i]);
                 listed++;
                 if (listed >= 6)
                 {
-                    StringAppend(dst, _("..."));
+                    StringAppend(dst, sMuseumText_Ellipsis);
                     break;
                 }
             }
@@ -6285,6 +6292,7 @@ void Museum_BufferTypeWingStatus(void)
     else
         gSpecialVar_Result = 0;
 }
+
 static const enum Species sFossilQuestRequiredSpecies[20] =
 {
     // 0..3: Omanyte Egg
@@ -6360,6 +6368,7 @@ static bool8 ProcessFossilQuestSpecies(enum Species species)
 void Museum_DonatePartyFossilQuest(void)
 {
     u8 slot = gSpecialVar_0x8004;
+    struct Pokemon *party = gParties[B_TRAINER_PLAYER];
     enum Species species;
 
     if (slot >= PARTY_SIZE)
@@ -6368,14 +6377,14 @@ void Museum_DonatePartyFossilQuest(void)
         return;
     }
 
-    if (GetMonData(&gPlayerParty[slot], MON_DATA_IS_EGG))
+    if (GetMonData(&party[slot], MON_DATA_IS_EGG))
     {
         gSpecialVar_Result = 3;
         return;
     }
 
-    if (GetMonData(&gPlayerParty[slot], MON_DATA_HELD_ITEM) != ITEM_NONE
-     || GetMonData(&gPlayerParty[slot], MON_DATA_MARKINGS) != 0)
+    if (GetMonData(&party[slot], MON_DATA_HELD_ITEM) != ITEM_NONE
+     || GetMonData(&party[slot], MON_DATA_MARKINGS) != 0)
     {
         gSpecialVar_Result = 7; // Protected by held item or PC marking
         return;
@@ -6387,10 +6396,10 @@ void Museum_DonatePartyFossilQuest(void)
         return;
     }
 
-    species = GetMonData(&gPlayerParty[slot], MON_DATA_SPECIES);
+    species = GetMonData(&party[slot], MON_DATA_SPECIES);
     if (ProcessFossilQuestSpecies(species))
     {
-        ZeroMonData(&gPlayerParty[slot]);
+        ZeroMonData(&party[slot]);
         CompactPartySlots();
         CalculatePlayerPartyCount();
     }
@@ -6463,10 +6472,10 @@ void Museum_BufferFossilQuestStatus(void)
                 count++;
         }
         if (setIdx > 0)
-            StringAppend(gStringVar1, _(", "));
+            StringAppend(gStringVar1, sMuseumText_CommaSpace);
         ConvertIntToDecimalStringN(numStr, count, STR_CONV_MODE_LEFT_ALIGN, 1);
         StringAppend(gStringVar1, numStr);
-        StringAppend(gStringVar1, _("/4"));
+        StringAppend(gStringVar1, sMuseumText_OutOfFour);
     }
 }
 
