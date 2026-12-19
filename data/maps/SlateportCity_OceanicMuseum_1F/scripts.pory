@@ -1,0 +1,61 @@
+script SlateportCity_OceanicMuseum_1F_EventScript_EntranceAttendant {
+    lock
+    faceplayer
+    special(Museum_BufferTypeWingStatus)
+    if (var(VAR_RESULT) == 1) {
+        msgbox("Congratulations! You have filled at\nleast 10 of the 17 TYPE WINGS!\pPlease accept this MYSTIC TICKET\nfrom the MUSEUM!", MSGBOX_DEFAULT)
+        giveitem(ITEM_MYSTIC_TICKET, 1)
+        if (var(VAR_RESULT) == TRUE) {
+            setflag(FLAG_RECEIVED_MYSTIC_TICKET)
+        }
+        release
+        end
+    }
+    if (var(VAR_RESULT) == 2) {
+        msgbox("Extraordinary! All 17 TYPE WINGS are\ncomplete and your POKéDEX has 250+!\pPlease accept the legendary\nOLD SEA MAP!", MSGBOX_DEFAULT)
+        giveitem(ITEM_OLD_SEA_MAP, 1)
+        if (var(VAR_RESULT) == TRUE) {
+            setflag(FLAG_RECEIVED_OLD_SEA_MAP)
+        }
+        release
+        end
+    }
+    msgbox("Welcome to the 17-TYPE GALLERY!\nFilled Wings: {STR_VAR_1} / 17\lMissing: {STR_VAR_2}\pWould you like to donate a regular\nPOKéMON (¥5,000 per new Type)?", MSGBOX_YESNO)
+    if (var(VAR_RESULT) == NO) {
+        msgbox("Visit 2F for the PALEONTOLOGY WING,\nor talk to me anytime to donate!", MSGBOX_DEFAULT)
+        release
+        end
+    }
+    multichoice(0, 0, MULTI_YESNO, FALSE)
+    msgbox("Donate from your PC BOXES?\n(Select NO to choose from PARTY)", MSGBOX_YESNO)
+    if (var(VAR_RESULT) == YES) {
+        raw `
+        chooseboxmon
+        waitstate
+        `
+        special(Museum_DonateBoxTypeWing)
+    } else {
+        special(ChoosePartyMon)
+        waitstate
+        special(Museum_DonatePartyTypeWing)
+    }
+    if (var(VAR_RESULT) == 1) {
+        playfanfare(MUS_OBTAIN_ITEM)
+        msgbox("{STR_VAR_1} was donated to the\nTYPE WING GALLERY!\pYou received ¥{STR_VAR_2} in\nresearch prize money!", MSGBOX_DEFAULT)
+        waitfanfare
+    } elif (var(VAR_RESULT) == 2) {
+        msgbox("{STR_VAR_1} was donated to the\nMUSEUM, though its Type Wings were\lalready filled!", MSGBOX_DEFAULT)
+    } elif (var(VAR_RESULT) == 3) {
+        msgbox("We cannot accept an EGG for the\n17-TYPE GALLERY.", MSGBOX_DEFAULT)
+    } elif (var(VAR_RESULT) == 4) {
+        msgbox("Sorry! Only regular POKéMON may be\ndonated here (no Legendaries,\lMythicals, Starters, or Fossils).", MSGBOX_DEFAULT)
+    } elif (var(VAR_RESULT) == 5) {
+        msgbox("You must keep at least one POKéMON\nwith you in your party!", MSGBOX_DEFAULT)
+    }
+    release
+    end
+}
+
+raw `
+.include "data/maps/SlateportCity_OceanicMuseum_1F/og_scripts.inc"
+`
