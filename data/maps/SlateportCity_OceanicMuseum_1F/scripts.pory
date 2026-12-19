@@ -26,7 +26,6 @@ script SlateportCity_OceanicMuseum_1F_EventScript_EntranceAttendant {
         release
         end
     }
-    multichoice(0, 0, MULTI_YESNO, FALSE)
     msgbox("Donate from your PC BOXES?\n(Select NO to choose from PARTY)", MSGBOX_YESNO)
     if (var(VAR_RESULT) == YES) {
         raw `
