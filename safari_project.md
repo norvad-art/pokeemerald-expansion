@@ -2,7 +2,7 @@
 
 ## Project Overview
 - **Base Codebase:** `rh-hideout/pokeemerald-expansion` (trimmed to Gen 1-3, `NATIONAL_DEX_COUNT = 386`)
-- **Concept & Scope:** A cozy, zero-battle Pokemon Emerald ROM hack inspired by *Animal Crossing*'s museum and *Pokemon: Let's Go!*. The map layout consists solely of Littleroot Town and the Safari Zone (plus its Rest Houses), focused on exploring, catching all Gen 1-3 Pokemon (386 species), completing NPC requests/trades, and spending research grants.
+- **Concept & Scope:** A cozy, zero-battle Pokemon Emerald ROM hack inspired by *Animal Crossing*'s museum and *Pokemon: Let's Go!*. The map layout consists solely of Littleroot Town and the Safari Zone (plus its Rest Houses and Oceanic Museum interior), focused on exploring, catching all Gen 1-3 Pokemon (386 species), completing NPC requests/trades, and spending research grants.
 - **Storage Capacity:** Standard 14 PC boxes x 30 slots (420 PC slots) + 6 party slots (426 total), providing full headroom for a complete 386-species Living Dex without altering Flash save sector sizes.
 
 ## Workflow & Conventions
@@ -45,6 +45,7 @@
   - Tier 10: 325 species -> 50,000 Yen
   - Tier 11: 386 species -> 100,000 Yen
 - **Overworld Notification (`src/field_control_avatar.c`, `data/scripts/pokedex_milestones.inc`, `data/event_scripts.s`):** Intercepts `ProcessPlayerFieldInput()` whenever `GetPendingPokedexGrantYen() > 0` and field controls are unlocked, executing `EventScript_BirchPokedexMilestoneGrant` to deposit the funds via `ClaimPendingPokedexGrant()` and display Prof. Birch's PokeNav grant message box at the bottom of the screen (safe inside the Safari Zone and across exit warps).
+
 ### 6. In-Bag `ITEM_TOWN_MAP`, 6-Area Safari Zone `MAPSEC` Split & Directional Signs
 - **Town Map Starter Grant (`data/maps/LittlerootTown_ProfessorBirchsLab/scripts.pory`):** Added `ITEM_TOWN_MAP` to `EventScript_GiveStarterKit` so players can view the Region Map directly from their Bag or Select-register it.
 - **6-Sector Region Map Split (`src/data/region_map/region_map_sections.json`):** Split `MAPSEC_SAFARI_ZONE` into 6 distinct `MAPSEC` entries arranged in a clean 3x2 grid (`x: 15..17, y: 1..2`) so both the Town Map cursor and Pokedex Area habitat screen highlight each sub-area individually:
@@ -73,6 +74,19 @@
   - Added a `2`-row walkable path strip (`y: 33..34`) and a new `6x4` encounter tall grass patch (`0x300D`) in the south clearing (`x: 21..26, y: 35..38`), keeping the south border trees (`y: 39`) intact.
 - **Fast PNG Map & Tileset Preview Pipeline (`tools/render_safari_preview.py` & `.github/workflows/preview_maps.yml`):** Created a ~15-second GitHub Actions workflow using `Pillow` to composite `tiles.png`, `metatiles.bin`, and `.pal` files from `primary/general` and `secondary/lilycove` (`NUM_TILES_IN_PRIMARY = 512`, `NUM_METATILES_IN_PRIMARY = 512`) into coordinate-labeled `640x640` PNG previews (`preview_SafariZone_*.png`) plus a hex-indexed `preview_tileset_reference.png` sheet.
 - **Dedicated Pond ROM Build Workflow (`.github/workflows/safari_ponds_ci.yml`):** Added a separate CI workflow that runs `tools/patch_safari_ponds.py` prior to `make` and caches `build/` against `tools/patch_safari_ponds.py`, preserving `.github/workflows/safari_ci.yml` as an untouched fallback.
+
+### 9. Museum Curator NPC & Slateport Oceanic Museum Warp Connection
+- **Curator NPC (`data/maps/SafariZone_South/map.json` & `scripts.pory`):** Placed `OBJ_EVENT_GFX_OLD_MAN` at `(26, 24)` (`SafariZone_South_EventScript_MuseumCurator`) with a `MSGBOX_YESNO` prompt that hides Team Aqua grunts (`FLAG_HIDE_SLATEPORT_CITY_OCEANIC_MUSEUM_AQUA_GRUNTS`) and warps the player into `MAP_SLATEPORT_CITY_OCEANIC_MUSEUM_1F` at `(9, 7)`, plus a dedicated return warp at `(26, 25)` (`warp_id: 1`).
+- **Museum Interior Setup (`data/maps/SlateportCity_OceanicMuseum_1F/map.json` & `2F/map.json`):** Enabled `allow_running: true` on both floors, removed the 50 Yen entrance fee `coord_events` on `1F`, and retargeted the south exit warps at `(9, 8)` and `(10, 8)` directly back to `MAP_SAFARI_ZONE_SOUTH` (`dest_warp_id: 1`).
+- **Step Counter Pause (`src/safari_zone.c`):** Updated `SafariZoneTakeStep()` to skip decrementing `sSafariZoneStepCounter` while inside `MAP_SLATEPORT_CITY_OCEANIC_MUSEUM_1F` or `MAP_SLATEPORT_CITY_OCEANIC_MUSEUM_2F` so exploring the Museum preserves Safari steps and balls.
+
+### 10. Safari Zone Entrance Supply Vendor & 3-Tier Catching Charm Upgrade
+- **Vendor NPC & Streamlined Mart (`data/maps/Route121_SafariZoneEntrance/map.json` & `scripts.pory`):** Placed `OBJ_EVENT_GFX_TEALA` at `(17, 8)` (`Route121_SafariZoneEntrance_EventScript_MartClerk`) selling Repels (`Repel`, `Super Repel`, `Max Repel`), Leveling Candies (`Rare Candy`, `Exp. Candy S`, `Exp. Candy M`, `Exp. Candy L`), Evolution Stones (`Fire`, `Water`, `Thunder`, `Leaf`, `Moon`, `Sun`), Held/Special Evolution Items (`King's Rock`, `Metal Coat`, `Dragon Scale`, `Upgrade`, `Deep Sea Tooth`, `Deep Sea Scale`, `Prism Scale`), and `ITEM_LINKING_CORD` (dropped Escape Rope and Pokeblock Blender to keep gameplay simple and cozy).
+- **3-Tier Catching Charm Upgrade (`include/constants/vars.h`, `src/battle_script_commands.c`, `Route121_SafariZoneEntrance/scripts.pory`):**
+  - Allocated `VAR_CATCHING_CHARM_TIER` (`0x40FA`).
+  - Added 3-tier purchase/upgrade flow at the Mart Clerk: **Tier 1** (`10,000 Yen` -> `1.35x` catch odds + grants `ITEM_CATCHING_CHARM`), **Tier 2** (`25,000 Yen` -> `1.70x` catch odds), and **Tier 3** (`50,000 Yen` -> `2.10x` catch odds).
+  - Hooked `VAR_CATCHING_CHARM_TIER` into `ComputeCaptureOdds()` in `src/battle_script_commands.c`.
+
 ---
 
 ## Inventory of Modified & Added Files
@@ -82,8 +96,10 @@
 - `src/overworld.c` *(Modified — direct warp into Birch's Lab)*
 - `src/pokedex.c` *(Modified — catch-only dex registration, full evolutionary branch unlock, milestone grant checks)*
 - `include/pokedex.h` *(Modified — milestone grant helper declarations)*
-- `include/constants/vars.h` *(Modified — allocated `VAR_POKEDEX_MILESTONE_TIER`, `VAR_PENDING_GRANT_YEN_LO`, `VAR_PENDING_GRANT_YEN_HI`)*
+- `include/constants/vars.h` *(Modified — allocated `VAR_POKEDEX_MILESTONE_TIER`, `VAR_PENDING_GRANT_YEN_LO`, `VAR_PENDING_GRANT_YEN_HI`, `VAR_CATCHING_CHARM_TIER`)*
 - `src/field_control_avatar.c` *(Modified — overworld PokeNav grant notification trigger)*
+- `src/safari_zone.c` *(Modified — paused Safari Zone step drain inside `SlateportCity_OceanicMuseum_1F` and `2F`)*
+- `src/battle_script_commands.c` *(Modified — applied 3-tier `ITEM_CATCHING_CHARM` catch rate multipliers in `ComputeCaptureOdds()`)*
 
 ### Data & Global Script Files
 - `src/data/region_map/region_map_sections.json` *(Modified — split Safari Zone into 6 `MAPSEC` entries on a 3x2 grid)*
@@ -101,10 +117,11 @@
 ### Map JSON & Script Files
 - `data/maps/LittlerootTown_ProfessorBirchsLab/scripts.pory` *(Added/Modified — starter selection, National Dex/badges/HMs/bikes/rods/Town Map starter kit)*
 - `data/maps/LittlerootTown_ProfessorBirchsLab/og_scripts.inc` *(Renamed from `scripts.inc`)*
-- `data/maps/Route121_SafariZoneEntrance/scripts.pory` *(Added/Modified — free Safari Zone entry + PC access)*
+- `data/maps/Route121_SafariZoneEntrance/map.json` *(Modified — placed `MartClerk` NPC at `(17, 8)`)*
+- `data/maps/Route121_SafariZoneEntrance/scripts.pory` *(Added/Modified — free Safari Zone entry, PC access, 3-tier Catching Charm upgrade, and streamlined supply mart)*
 - `data/maps/Route121_SafariZoneEntrance/og_scripts.inc` *(Renamed from `scripts.inc`)*
-- `data/maps/SafariZone_South/map.json` *(Modified — added directional sign `bg_event` + 4 breakable rock `object_events`)*
-- `data/maps/SafariZone_South/scripts.pory` *(Added — South area directional sign script)*
+- `data/maps/SafariZone_South/map.json` *(Modified — added directional sign `bg_event`, 4 breakable rock `object_events`, Museum Curator NPC at `(26, 24)`, and return warp at `(26, 25)`)*
+- `data/maps/SafariZone_South/scripts.pory` *(Added — South area directional sign script & Museum Curator warp script)*
 - `data/maps/SafariZone_South/og_scripts.inc` *(Renamed from `scripts.inc`)*
 - `data/maps/SafariZone_Southeast/map.json` *(Modified — set `MAPSEC_SAFARI_ZONE_SOUTHEAST` + directional sign `bg_event` + 4 breakable rock `object_events`)*
 - `data/maps/SafariZone_Southeast/scripts.pory` *(Added — Southeast area directional sign script)*
@@ -121,26 +138,31 @@
 - `data/maps/SafariZone_Northwest/map.json` *(Modified — set `MAPSEC_SAFARI_ZONE_NORTHWEST` + directional sign `bg_event` + 4 breakable rock `object_events`)*
 - `data/maps/SafariZone_Northwest/scripts.pory` *(Added — Northwest area directional sign script)*
 - `data/maps/SafariZone_Northwest/og_scripts.inc` *(Renamed from `scripts.inc`)*
-- `data/maps/Route121_SafariZoneEntrance/map.json`
+- `data/maps/SlateportCity_OceanicMuseum_1F/map.json` *(Modified — enabled `allow_running: true`, removed 50 Yen entrance fee `coord_events`, and retargeted south exit warps back to `MAP_SAFARI_ZONE_SOUTH`)*
+- `data/maps/SlateportCity_OceanicMuseum_2F/map.json` *(Modified — enabled `allow_running: true`)*
 
 ---
 
-## Remaining Roadmap
+## Roadmap & Milestones
 
 ### Map & Encounter Follow-Up (In Progress)
 - **Area 1 (`MAP_SAFARI_ZONE_SOUTH`) Water & Fishing Encounters:** Add `water_mons` (`5` slots) and `fishing_mons` (`10` slots) in `src/data/wild_encounters.json` for the new Area 1 pond.
 - **Area 4 (`SafariZone_North`) & Area 6 (`SafariZone_Northeast`) Ponds & Encounters:** Use `preview_SafariZone_North.png` and `preview_SafariZone_Northeast.png` to map out bodies of water (and any tree clearings/tall grass) in `tools/patch_safari_ponds.py`, then add `water_mons` and `fishing_mons` to both maps in `src/data/wild_encounters.json`.
 
-### Step #4 (Up Next): Safari Zone Vendor NPC, Evolution Candies & Catching Charm
-- **Location:** Place a Pokemart clerk NPC inside `Route121_SafariZoneEntrance` (displays standard Yen money box UI cleanly without conflicting with the in-zone Safari HUD).
+### Step #4 [COMPLETED]: Safari Zone Vendor NPC, Evolution Candies & Catching Charm
+- **Status:** Completed and implemented across `include/constants/vars.h`, `src/battle_script_commands.c`, `data/maps/Route121_SafariZoneEntrance/map.json`, and `data/maps/Route121_SafariZoneEntrance/scripts.pory`.
+- **Location:** Place a Pokemart clerk NPC inside `Route121_SafariZoneEntrance` (`OBJ_EVENT_GFX_TEALA` at `(17, 8)`, displays standard Yen money box UI cleanly without conflicting with the in-zone Safari HUD).
 - **Streamlined Shop Inventory (No Pokeblocks/Blender Needed):**
   - **Repels:** `Repel`, `Super Repel`, `Max Repel` (for filtering encounters by level).
   - **Leveling Candies:** `Rare Candy`, `Exp. Candy S`, `Exp. Candy M`, `Exp. Candy L` (for quick Living Dex evolutions).
   - **Evolution Stones:** `Fire Stone`, `Water Stone`, `Thunder Stone`, `Leaf Stone`, `Moon Stone`, `Sun Stone`.
   - **Held & Special Evolution Items:** `King's Rock`, `Metal Coat`, `Dragon Scale`, `Upgrade`, `Deep Sea Tooth`, `Deep Sea Scale`, `Prism Scale` (for Feebas -> Milotic without Beauty stats), and `ITEM_LINKING_CORD` (for trade evolutions).
-- **Locked-In Catch-Rate Upgrade (Option B):** Sell **`ITEM_CATCHING_CHARM`** as a one-time key item purchase (e.g., 35,000 Yen) and add a `CheckBagHasItem(ITEM_CATCHING_CHARM, 1)` check in `Cmd_handleballthrow` (`src/battle_script_commands.c`) to permanently multiply Safari Ball catch odds by `1.5x`-`2.0x`.
+- **Locked-In Catch-Rate Upgrade (Option B — Expanded to 3 Tiers):** Sold **`ITEM_CATCHING_CHARM`** as a 3-tier upgradeable key item tracked via `VAR_CATCHING_CHARM_TIER` (`0x40FA`) and hooked into `ComputeCaptureOdds()` in `src/battle_script_commands.c`:
+  - **Tier 1 (`10,000 Yen`):** Grants `ITEM_CATCHING_CHARM` -> `1.35x` catch odds.
+  - **Tier 2 (`25,000 Yen`):** Upgrades to Lv. 2 -> `1.70x` catch odds.
+  - **Tier 3 (`50,000 Yen`):** Maxes out at Lv. 3 -> `2.10x` catch odds.
 
-### Step #5: In-Zone Pokemon Request NPCs (Research Bounties)
+### Step #5 (Up Next): In-Zone Pokemon Request NPCs (Research Bounties)
 - Place Researcher NPCs inside the Safari Zone Rest Houses who pay cash bounties for catching requested species (scanning both the active party and all 14 PC Boxes automatically).
 
 ### Step #6: In-Zone NPC Trades (`src/data/ingame_trades.h` + `scripts.pory`)
