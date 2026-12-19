@@ -36,6 +36,8 @@
 #include "pokemon.h"
 #include "constants/species.h"
 #include "money.h"
+#include "pokemon_storage_system.h"
+
 
 EWRAM_DATA struct PokedexView *sPokedexView = NULL;
 static EWRAM_DATA u16 sLastSelectedPokemon = 0;
