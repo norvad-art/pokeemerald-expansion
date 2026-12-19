@@ -25,10 +25,7 @@ script SlateportCity_OceanicMuseum_2F_EventScript_CaptStern {
 script SlateportCity_OceanicMuseum_2F_EventScript_DonateFossilMon {
     msgbox("Donate from your PC BOXES?\n(Select NO to choose from PARTY)", MSGBOX_YESNO)
     if (var(VAR_RESULT) == YES) {
-        raw `
-        chooseboxmon
-        waitstate
-        `
+        call(SlateportCity_OceanicMuseum_2F_EventScript_ChooseBoxMon)
         special(Museum_DonateBoxFossilQuest)
     } else {
         special(ChoosePartyMon)
@@ -57,7 +54,6 @@ script SlateportCity_OceanicMuseum_2F_EventScript_DonateFossilMon {
     release
     end
 }
-
 script SlateportCity_OceanicMuseum_2F_EventScript_ClaimFossilEggs {
     setvar(VAR_0x8004, 0)
     special(Museum_CheckFossilEggReady)
@@ -135,5 +131,10 @@ script SlateportCity_OceanicMuseum_2F_EventScript_ClaimFossilEggs {
 }
 
 raw `
+SlateportCity_OceanicMuseum_2F_EventScript_ChooseBoxMon:
+	chooseboxmon
+	waitstate
+	return
+
 .include "data/maps/SlateportCity_OceanicMuseum_2F/og_scripts.inc"
 `
