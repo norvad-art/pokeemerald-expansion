@@ -1,7 +1,7 @@
 SlateportCity_OceanicMuseum_2F_MapScripts::
 	.byte 0
 
-SlateportCity_OceanicMuseum_2F_EventScript_CaptStern::
+Old_SlateportCity_OceanicMuseum_2F_EventScript_CaptStern::
 	lock
 	faceplayer
 	msgbox SlateportCity_OceanicMuseum_2F_Text_ThankYouForTheParts, MSGBOX_DEFAULT
