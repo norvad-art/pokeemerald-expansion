@@ -636,3 +636,12 @@ gSpecials::
 	def_special UpdateTrainerCardPhotoIcons
 	def_special StickerManGetBragFlags
 	def_special CheckAddCoins
+	def_special Museum_DonatePartyTypeWing
+	def_special Museum_DonateBoxTypeWing
+	def_special Museum_BufferTypeWingStatus
+	def_special Museum_DonatePartyFossilQuest
+	def_special Museum_DonateBoxFossilQuest
+	def_special Museum_BufferFossilQuestStatus
+	def_special Museum_CheckFossilEggReady
+	def_special Museum_MarkFossilEggClaimed
+
