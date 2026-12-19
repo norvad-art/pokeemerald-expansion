@@ -163,7 +163,7 @@
       "flag": "FLAG_HIDE_SAFARI_ZONE_SOUTH_CONSTRUCTION_WORKERS"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_SCIENTIST_1",
+      "graphics_id": "OBJ_EVENT_GFX_OLD_MAN",
       "x": 26,
       "y": 24,
       "elevation": 3,
