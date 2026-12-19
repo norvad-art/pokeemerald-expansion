@@ -49,6 +49,10 @@ script SlateportCity_OceanicMuseum_2F_EventScript_DonateFossilMon {
         msgbox("That species isn't part of the 5\nFossil Egg sets.\pSets need: Octillery/Cloyster/\nTentacruel/Starmie; Scyther/Pinsir/\lKingler/Crawdaunt; Tangela/Bellossom/\lVileplume/Victreebel; Heracross/\lGligar/Ariados/Venomoth; Dragonair/\lSkarmory/Charizard/Crobat.", MSGBOX_DEFAULT)
     } elif (var(VAR_RESULT) == 5) {
         msgbox("You must keep at least one POKéMON\nin your party!", MSGBOX_DEFAULT)
+    } elif (var(VAR_RESULT) == 7) {
+        msgbox("That POKéMON is protected by a\nPC MARKING or held item!\lClear it first if you wish to donate.", MSGBOX_DEFAULT)
+    } elif (var(VAR_RESULT) == 8) {
+        msgbox("BOX 14 is marked as your protected\nLIVING DEX box and cannot be donated!", MSGBOX_DEFAULT)
     }
     release
     end
