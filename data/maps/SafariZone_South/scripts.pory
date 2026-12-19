@@ -11,6 +11,7 @@ script SafariZone_South_EventScript_MuseumCurator {
         msgbox("Right this way! Please enjoy\nthe exhibits.", MSGBOX_DEFAULT)
         closemessage
         setflag(FLAG_HIDE_SLATEPORT_CITY_OCEANIC_MUSEUM_AQUA_GRUNTS)
+        clearflag(FLAG_HIDE_SLATEPORT_CITY_OCEANIC_MUSEUM_2F_CAPTAIN_STERN)
         warp(MAP_SLATEPORT_CITY_OCEANIC_MUSEUM_1F, 9, 7)
         waitstate
     } else {
