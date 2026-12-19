@@ -145,7 +145,7 @@
 
 ## Roadmap & Milestones
 
-### Map & Encounter Follow-Up (In Progress)
+### Map & Encounter Follow-Up [COMPLETED]
 - **Area 1 (`MAP_SAFARI_ZONE_SOUTH`) Water & Fishing Encounters:** Add `water_mons` (`5` slots) and `fishing_mons` (`10` slots) in `src/data/wild_encounters.json` for the new Area 1 pond.
 - **Area 4 (`SafariZone_North`) & Area 6 (`SafariZone_Northeast`) Ponds & Encounters:** Use `preview_SafariZone_North.png` and `preview_SafariZone_Northeast.png` to map out bodies of water (and any tree clearings/tall grass) in `tools/patch_safari_ponds.py`, then add `water_mons` and `fishing_mons` to both maps in `src/data/wild_encounters.json`.
 
