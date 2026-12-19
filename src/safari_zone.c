@@ -114,6 +114,13 @@ bool8 SafariZoneTakeStep(void)
         return FALSE;
     }
 
+    if (gSaveBlock1Ptr->location.mapGroup == MAP_GROUP(MAP_SLATEPORT_CITY_OCEANIC_MUSEUM_1F)
+     && (gSaveBlock1Ptr->location.mapNum == MAP_NUM(MAP_SLATEPORT_CITY_OCEANIC_MUSEUM_1F)
+      || gSaveBlock1Ptr->location.mapNum == MAP_NUM(MAP_SLATEPORT_CITY_OCEANIC_MUSEUM_2F)))
+    {
+        return FALSE;
+    }
+
     DecrementFeederStepCounters();
     if (--sSafariZoneStepCounter == 0)
     {
@@ -122,6 +129,7 @@ bool8 SafariZoneTakeStep(void)
     }
     return FALSE;
 }
+
 
 void SafariZoneRetirePrompt(void)
 {
