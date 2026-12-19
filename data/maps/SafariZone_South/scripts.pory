@@ -3,6 +3,23 @@ script SafariZone_South_EventScript_AreaMapSign {
     end
 }
 
+script SafariZone_South_EventScript_MuseumCurator {
+    lock
+    faceplayer
+    msgbox("Hello! I am the MUSEUM CURATOR.\nWould you like to visit the\lPOKéMON RESEARCH MUSEUM?", MSGBOX_YESNO)
+    if (var(VAR_RESULT) == YES) {
+        msgbox("Right this way! Please enjoy\nthe exhibits.", MSGBOX_DEFAULT)
+        closemessage
+        setflag(FLAG_HIDE_SLATEPORT_CITY_OCEANIC_MUSEUM_AQUA_GRUNTS)
+        warp(MAP_SLATEPORT_CITY_OCEANIC_MUSEUM_1F, 9, 7)
+        waitstate
+    } else {
+        msgbox("Feel free to speak with me\nwhenever you would like to visit.", MSGBOX_DEFAULT)
+    }
+    release
+    end
+}
+
 raw `
 .include "data/maps/SafariZone_South/og_scripts.inc"
 `
