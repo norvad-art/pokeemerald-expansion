@@ -1,0 +1,135 @@
+script SlateportCity_OceanicMuseum_2F_EventScript_CaptStern {
+    lock
+    faceplayer
+    special(Museum_BufferFossilQuestStatus)
+    if (var(VAR_RESULT) == 0) {
+        msgbox("CAPT. STERN: Welcome to the 2F\nPALEONTOLOGY WING!\pTo open our ancient exhibits, please\ndonate a RELICANTH (1% Super Rod in\lSAFARI ZONE NORTH)!\pDonate RELICANTH now?", MSGBOX_YESNO)
+        if (var(VAR_RESULT) == YES) {
+            goto(SlateportCity_OceanicMuseum_2F_EventScript_DonateFossilMon)
+        }
+        release
+        end
+    }
+    msgbox("PALEONTOLOGY WING (Sets: {STR_VAR_1})\n1:OMANYTE 2:KABUTO 3:LILEEP\l4:ANORITH 5:AERODACTYL\pDonate a required evolved specimen?", MSGBOX_YESNO)
+    if (var(VAR_RESULT) == YES) {
+        goto(SlateportCity_OceanicMuseum_2F_EventScript_DonateFossilMon)
+    }
+    msgbox("Would you like to check & claim\ncompleted FOSSIL EGGS?", MSGBOX_YESNO)
+    if (var(VAR_RESULT) == YES) {
+        goto(SlateportCity_OceanicMuseum_2F_EventScript_ClaimFossilEggs)
+    }
+    release
+    end
+}
+
+script SlateportCity_OceanicMuseum_2F_EventScript_DonateFossilMon {
+    msgbox("Donate from your PC BOXES?\n(Select NO to choose from PARTY)", MSGBOX_YESNO)
+    if (var(VAR_RESULT) == YES) {
+        raw `
+        chooseboxmon
+        waitstate
+        `
+        special(Museum_DonateBoxFossilQuest)
+    } else {
+        special(ChoosePartyMon)
+        waitstate
+        special(Museum_DonatePartyFossilQuest)
+    }
+    if (var(VAR_RESULT) == 10) {
+        playfanfare(MUS_OBTAIN_ITEM)
+        msgbox("Incredible! RELICANTH has unlocked\nthe PALEONTOLOGY WING!\pSpeak with me again to donate for\nthe 5 FOSSIL EGG QUESTS!", MSGBOX_DEFAULT)
+        waitfanfare
+    } elif (var(VAR_RESULT) == 1) {
+        playfanfare(MUS_OBTAIN_ITEM)
+        msgbox("{STR_VAR_1} was added to the\nPALEONTOLOGY WING exhibit!", MSGBOX_DEFAULT)
+        waitfanfare
+    } elif (var(VAR_RESULT) == 2) {
+        msgbox("We already have {STR_VAR_1} in\nour Paleontology collection!", MSGBOX_DEFAULT)
+    } elif (var(VAR_RESULT) == 4) {
+        msgbox("That species isn't part of the 5\nFossil Egg sets.\pSets need: Octillery/Cloyster/\nTentacruel/Starmie; Scyther/Pinsir/\lKingler/Crawdaunt; Tangela/Bellossom/\lVileplume/Victreebel; Heracross/\lGligar/Ariados/Venomoth; Dragonair/\lSkarmory/Charizard/Crobat.", MSGBOX_DEFAULT)
+    } elif (var(VAR_RESULT) == 5) {
+        msgbox("You must keep at least one POKéMON\nin your party!", MSGBOX_DEFAULT)
+    }
+    release
+    end
+}
+
+script SlateportCity_OceanicMuseum_2F_EventScript_ClaimFossilEggs {
+    setvar(VAR_0x8004, 0)
+    special(Museum_CheckFossilEggReady)
+    if (var(VAR_RESULT) == 1) {
+        msgbox("OMANYTE set complete! Claim Egg?", MSGBOX_YESNO)
+        if (var(VAR_RESULT) == YES) {
+            giveegg(SPECIES_OMANYTE)
+            if (var(VAR_RESULT) != MON_CANT_GIVE) {
+                special(Museum_MarkFossilEggClaimed)
+                playfanfare(MUS_OBTAIN_ITEM)
+                msgbox("Received an OMANYTE EGG!", MSGBOX_DEFAULT)
+                waitfanfare
+            }
+        }
+    }
+    setvar(VAR_0x8004, 1)
+    special(Museum_CheckFossilEggReady)
+    if (var(VAR_RESULT) == 1) {
+        msgbox("KABUTO set complete! Claim Egg?", MSGBOX_YESNO)
+        if (var(VAR_RESULT) == YES) {
+            giveegg(SPECIES_KABUTO)
+            if (var(VAR_RESULT) != MON_CANT_GIVE) {
+                special(Museum_MarkFossilEggClaimed)
+                playfanfare(MUS_OBTAIN_ITEM)
+                msgbox("Received a KABUTO EGG!", MSGBOX_DEFAULT)
+                waitfanfare
+            }
+        }
+    }
+    setvar(VAR_0x8004, 2)
+    special(Museum_CheckFossilEggReady)
+    if (var(VAR_RESULT) == 1) {
+        msgbox("LILEEP set complete! Claim Egg?", MSGBOX_YESNO)
+        if (var(VAR_RESULT) == YES) {
+            giveegg(SPECIES_LILEEP)
+            if (var(VAR_RESULT) != MON_CANT_GIVE) {
+                special(Museum_MarkFossilEggClaimed)
+                playfanfare(MUS_OBTAIN_ITEM)
+                msgbox("Received a LILEEP EGG!", MSGBOX_DEFAULT)
+                waitfanfare
+            }
+        }
+    }
+    setvar(VAR_0x8004, 3)
+    special(Museum_CheckFossilEggReady)
+    if (var(VAR_RESULT) == 1) {
+        msgbox("ANORITH set complete! Claim Egg?", MSGBOX_YESNO)
+        if (var(VAR_RESULT) == YES) {
+            giveegg(SPECIES_ANORITH)
+            if (var(VAR_RESULT) != MON_CANT_GIVE) {
+                special(Museum_MarkFossilEggClaimed)
+                playfanfare(MUS_OBTAIN_ITEM)
+                msgbox("Received an ANORITH EGG!", MSGBOX_DEFAULT)
+                waitfanfare
+            }
+        }
+    }
+    setvar(VAR_0x8004, 4)
+    special(Museum_CheckFossilEggReady)
+    if (var(VAR_RESULT) == 1) {
+        msgbox("AERODACTYL set complete! Claim Egg?", MSGBOX_YESNO)
+        if (var(VAR_RESULT) == YES) {
+            giveegg(SPECIES_AERODACTYL)
+            if (var(VAR_RESULT) != MON_CANT_GIVE) {
+                special(Museum_MarkFossilEggClaimed)
+                playfanfare(MUS_OBTAIN_ITEM)
+                msgbox("Received an AERODACTYL EGG!", MSGBOX_DEFAULT)
+                waitfanfare
+            }
+        }
+    }
+    msgbox("Complete each 4-POKéMON set to\nclaim all 5 FOSSIL EGGS!", MSGBOX_DEFAULT)
+    release
+    end
+}
+
+raw `
+.include "data/maps/SlateportCity_OceanicMuseum_2F/og_scripts.inc"
+`
