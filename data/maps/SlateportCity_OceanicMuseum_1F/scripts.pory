@@ -28,10 +28,7 @@ script SlateportCity_OceanicMuseum_1F_EventScript_EntranceAttendant {
     }
     msgbox("Donate from your PC BOXES?\n(Select NO to choose from PARTY)", MSGBOX_YESNO)
     if (var(VAR_RESULT) == YES) {
-        raw `
-        chooseboxmon
-        waitstate
-        `
+        call(SlateportCity_OceanicMuseum_1F_EventScript_ChooseBoxMon)
         special(Museum_DonateBoxTypeWing)
     } else {
         special(ChoosePartyMon)
@@ -60,5 +57,10 @@ script SlateportCity_OceanicMuseum_1F_EventScript_EntranceAttendant {
 }
 
 raw `
+SlateportCity_OceanicMuseum_1F_EventScript_ChooseBoxMon:
+	chooseboxmon
+	waitstate
+	return
+
 .include "data/maps/SlateportCity_OceanicMuseum_1F/og_scripts.inc"
 `
