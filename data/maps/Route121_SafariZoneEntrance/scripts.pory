@@ -49,10 +49,63 @@ script Route121_SafariZoneEntrance_EventScript_MovePlayerBackFromCounter {
     releaseall
     end
 }
-
 script Route121_SafariZoneEntrance_EventScript_MartClerk {
     lock
     faceplayer
+    if (var(VAR_CATCHING_CHARM_TIER) == 0) {
+        showmoneybox(0, 0)
+        msgbox("Welcome to the SAFARI SUPPLY SHOP!\nI have a CATCHING CHARM (Lv. 1)\lthat boosts catch odds by 1.35x!\pWould you like to buy it for\n¥10,000?", MSGBOX_YESNO)
+        if (var(VAR_RESULT) == YES) {
+            checkmoney(10000)
+            if (var(VAR_RESULT) == TRUE) {
+                playse(SE_SHOP)
+                removemoney(10000)
+                updatemoneybox
+                giveitem(ITEM_CATCHING_CHARM, 1)
+                setvar(VAR_CATCHING_CHARM_TIER, 1)
+                msgbox("Your CATCHING CHARM is now Lv. 1!\nCome back when you're ready for Lv. 2!", MSGBOX_DEFAULT)
+            } else {
+                msgbox("You don't have enough money for that.", MSGBOX_DEFAULT)
+            }
+        }
+        hidemoneybox
+    } elif (var(VAR_CATCHING_CHARM_TIER) == 1) {
+        showmoneybox(0, 0)
+        msgbox("Welcome back! I can upgrade your\nCATCHING CHARM to Lv. 2 (1.70x boost)\lfor ¥25,000. Upgrade now?", MSGBOX_YESNO)
+        if (var(VAR_RESULT) == YES) {
+            checkmoney(25000)
+            if (var(VAR_RESULT) == TRUE) {
+                playse(SE_SHOP)
+                removemoney(25000)
+                updatemoneybox
+                setvar(VAR_CATCHING_CHARM_TIER, 2)
+                playfanfare(MUS_OBTAIN_ITEM)
+                msgbox("The CATCHING CHARM was upgraded\nto Lv. 2 (1.70x catch odds)!", MSGBOX_DEFAULT)
+                waitfanfare
+            } else {
+                msgbox("You don't have enough money for that.", MSGBOX_DEFAULT)
+            }
+        }
+        hidemoneybox
+    } elif (var(VAR_CATCHING_CHARM_TIER) == 2) {
+        showmoneybox(0, 0)
+        msgbox("Welcome back! I can max out your\nCATCHING CHARM to Lv. 3 (2.10x boost)\lfor ¥50,000. Upgrade now?", MSGBOX_YESNO)
+        if (var(VAR_RESULT) == YES) {
+            checkmoney(50000)
+            if (var(VAR_RESULT) == TRUE) {
+                playse(SE_SHOP)
+                removemoney(50000)
+                updatemoneybox
+                setvar(VAR_CATCHING_CHARM_TIER, 3)
+                playfanfare(MUS_OBTAIN_ITEM)
+                msgbox("The CATCHING CHARM reached MAX Lv. 3\n(2.10x catch odds)!", MSGBOX_DEFAULT)
+                waitfanfare
+            } else {
+                msgbox("You don't have enough money for that.", MSGBOX_DEFAULT)
+            }
+        }
+        hidemoneybox
+    }
     message(gText_HowMayIServeYou)
     waitmessage
     pokemart(Route121_SafariZoneEntrance_Pokemart_SupplyShop)
@@ -66,6 +119,23 @@ mart Route121_SafariZoneEntrance_Pokemart_SupplyShop {
     ITEM_SUPER_REPEL
     ITEM_MAX_REPEL
     ITEM_RARE_CANDY
+    ITEM_EXP_CANDY_S
+    ITEM_EXP_CANDY_M
+    ITEM_EXP_CANDY_L
+    ITEM_FIRE_STONE
+    ITEM_WATER_STONE
+    ITEM_THUNDER_STONE
+    ITEM_LEAF_STONE
+    ITEM_MOON_STONE
+    ITEM_SUN_STONE
+    ITEM_KINGS_ROCK
+    ITEM_METAL_COAT
+    ITEM_DRAGON_SCALE
+    ITEM_UPGRADE
+    ITEM_DEEP_SEA_TOOTH
+    ITEM_DEEP_SEA_SCALE
+    ITEM_PRISM_SCALE
+    ITEM_LINKING_CORD
 }
 
 raw `
