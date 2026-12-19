@@ -28,4 +28,14 @@ u8* ConvertMonHeightToString(u32 height);
 u8* ConvertMonWeightToString(u32 weight);
 bool32 ShouldSkipPokedexListEntry(enum NationalDexOrder dexNum);
 
+void Museum_DonatePartyTypeWing(void);
+void Museum_DonateBoxTypeWing(void);
+void Museum_BufferTypeWingStatus(void);
+void Museum_DonatePartyFossilQuest(void);
+void Museum_DonateBoxFossilQuest(void);
+void Museum_BufferFossilQuestStatus(void);
+void Museum_CheckFossilEggReady(void);
+void Museum_MarkFossilEggClaimed(void);
+
+
 #endif // GUARD_POKEDEX_H
