@@ -22,7 +22,7 @@ script SlateportCity_OceanicMuseum_1F_EventScript_EntranceAttendant {
     }
     msgbox("Welcome to the 17-TYPE GALLERY!\nFilled Wings: {STR_VAR_1} / 17\lMissing: {STR_VAR_2}\pWould you like to donate a regular\nPOKéMON (¥5,000 per new Type)?", MSGBOX_YESNO)
     if (var(VAR_RESULT) == NO) {
-        msgbox("Visit 2F for the PALEONTOLOGY WING,\nor talk to me anytime to donate!", MSGBOX_DEFAULT)
+        msgbox("Tip: Mark a POKéMON in the PC,\ngive it a held item, or put it in\lBOX 14 to protect it from donation!", MSGBOX_DEFAULT)
         release
         end
     }
@@ -50,6 +50,10 @@ script SlateportCity_OceanicMuseum_1F_EventScript_EntranceAttendant {
         msgbox("Sorry! Only regular POKéMON may be\ndonated here (no Legendaries,\lMythicals, Starters, or Fossils).", MSGBOX_DEFAULT)
     } elif (var(VAR_RESULT) == 5) {
         msgbox("You must keep at least one POKéMON\nwith you in your party!", MSGBOX_DEFAULT)
+    } elif (var(VAR_RESULT) == 7) {
+        msgbox("That POKéMON is protected by a\nPC MARKING or held item!\lClear it first if you wish to donate.", MSGBOX_DEFAULT)
+    } elif (var(VAR_RESULT) == 8) {
+        msgbox("BOX 14 is marked as your protected\nLIVING DEX box and cannot be donated!", MSGBOX_DEFAULT)
     }
     release
     end
