@@ -1,7 +1,7 @@
 SlateportCity_OceanicMuseum_1F_MapScripts::
 	.byte 0
 
-SlateportCity_OceanicMuseum_1F_EventScript_EntranceAttendant::
+Old_SlateportCity_OceanicMuseum_1F_EventScript_EntranceAttendant::
 	msgbox SlateportCity_OceanicMuseum_1F_Text_PleaseEnjoyYourself, MSGBOX_NPC
 	end
 
