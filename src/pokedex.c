@@ -6064,7 +6064,9 @@ static bool8 IsMuseumExcludedSpecies(enum Species species)
     if (species == SPECIES_NONE || species >= NUM_SPECIES)
         return TRUE;
 
-    if (gSpeciesInfo[species].isLegendary || gSpeciesInfo[species].isMythical)
+    if (gSpeciesInfo[species].isSubLegendary
+     || gSpeciesInfo[species].isRestrictedLegendary
+     || gSpeciesInfo[species].isMythical)
         return TRUE;
 
     root = GetRootEvolutionSpecies(species);
