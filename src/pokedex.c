@@ -6167,6 +6167,13 @@ void Museum_DonatePartyTypeWing(void)
         return;
     }
 
+    if (GetMonData(&gPlayerParty[slot], MON_DATA_HELD_ITEM) != ITEM_NONE
+     || GetMonData(&gPlayerParty[slot], MON_DATA_MARKINGS) != 0)
+    {
+        gSpecialVar_Result = 7; // Protected by held item or PC marking
+        return;
+    }
+
     species = GetMonData(&gPlayerParty[slot], MON_DATA_SPECIES);
     if (IsMuseumExcludedSpecies(species))
     {
@@ -6198,9 +6205,23 @@ void Museum_DonateBoxTypeWing(void)
         return;
     }
 
+    // Box 14 (index 13) is reserved as the protected Living Dex box
+    if (boxId == TOTAL_BOXES_COUNT - 1)
+    {
+        gSpecialVar_Result = 8;
+        return;
+    }
+
     if (GetBoxMonDataAt(boxId, boxPos, MON_DATA_IS_EGG))
     {
         gSpecialVar_Result = 3;
+        return;
+    }
+
+    if (GetBoxMonDataAt(boxId, boxPos, MON_DATA_HELD_ITEM) != ITEM_NONE
+     || GetBoxMonDataAt(boxId, boxPos, MON_DATA_MARKINGS) != 0)
+    {
+        gSpecialVar_Result = 7; // Protected by held item or PC marking
         return;
     }
 
@@ -6353,6 +6374,13 @@ void Museum_DonatePartyFossilQuest(void)
         return;
     }
 
+    if (GetMonData(&gPlayerParty[slot], MON_DATA_HELD_ITEM) != ITEM_NONE
+     || GetMonData(&gPlayerParty[slot], MON_DATA_MARKINGS) != 0)
+    {
+        gSpecialVar_Result = 7; // Protected by held item or PC marking
+        return;
+    }
+
     if (CountPartyNonEggMons() <= 1)
     {
         gSpecialVar_Result = 5;
@@ -6380,9 +6408,23 @@ void Museum_DonateBoxFossilQuest(void)
         return;
     }
 
+    // Box 14 (index 13) is reserved as the protected Living Dex box
+    if (boxId == TOTAL_BOXES_COUNT - 1)
+    {
+        gSpecialVar_Result = 8;
+        return;
+    }
+
     if (GetBoxMonDataAt(boxId, boxPos, MON_DATA_IS_EGG))
     {
         gSpecialVar_Result = 3;
+        return;
+    }
+
+    if (GetBoxMonDataAt(boxId, boxPos, MON_DATA_HELD_ITEM) != ITEM_NONE
+     || GetBoxMonDataAt(boxId, boxPos, MON_DATA_MARKINGS) != 0)
+    {
+        gSpecialVar_Result = 7; // Protected by held item or PC marking
         return;
     }
 
