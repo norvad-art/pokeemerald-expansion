@@ -6199,13 +6199,17 @@ void Museum_DonatePartyTypeWing(void)
 
 void Museum_DonateBoxTypeWing(void)
 {
-    u8 boxId = VarGet(VAR_MON_BOX_ID);
-    u8 boxPos = VarGet(VAR_MON_BOX_POS);
-    enum Species species;
+    u8 boxId = GetDonatedBoxId();
+    u32 slotMask = GetDonatedBoxSlotMask();
+    u32 typeMask = GetMuseumTypeMask();
+    u8 i, slot;
+    u16 donatedCount = 0;
+    u16 skippedCount = 0;
+    u8 newTypes = 0;
 
-    if (boxId >= TOTAL_BOXES_COUNT || boxPos >= IN_BOX_COUNT)
+    if (boxId >= TOTAL_BOXES_COUNT || slotMask == 0)
     {
-        gSpecialVar_Result = 0;
+        gSpecialVar_Result = 0; // Cancelled / nothing selected
         return;
     }
 
@@ -6216,34 +6220,66 @@ void Museum_DonateBoxTypeWing(void)
         return;
     }
 
-    if (GetBoxMonDataAt(boxId, boxPos, MON_DATA_IS_EGG))
+    for (slot = 0; slot < IN_BOX_COUNT; slot++)
     {
-        gSpecialVar_Result = 3;
+        enum Species species;
+        enum Type t1, t2;
+
+        if (!(slotMask & (1u << slot)))
+            continue;
+
+        species = GetBoxMonDataAt(boxId, slot, MON_DATA_SPECIES);
+        if (species == SPECIES_NONE)
+            continue;
+
+        if (GetBoxMonDataAt(boxId, slot, MON_DATA_IS_EGG)
+         || GetBoxMonDataAt(boxId, slot, MON_DATA_HELD_ITEM) != ITEM_NONE
+         || GetBoxMonDataAt(boxId, slot, MON_DATA_MARKINGS) != 0
+         || IsMuseumExcludedSpecies(species))
+        {
+            skippedCount++;
+            continue;
+        }
+
+        t1 = GetSpeciesType(species, 0);
+        t2 = GetSpeciesType(species, 1);
+        for (i = 0; i < 17; i++)
+        {
+            if (sMuseumClassicTypes[i] == t1 || sMuseumClassicTypes[i] == t2)
+            {
+                if (!(typeMask & (1u << i)))
+                {
+                    typeMask |= (1u << i);
+                    newTypes++;
+                }
+            }
+        }
+
+        ZeroBoxMonAt(boxId, slot);
+        donatedCount++;
+    }
+
+    if (donatedCount == 0)
+    {
+        // Nothing valid in the selection (all Eggs/Protected/Excluded)
+        gSpecialVar_Result = 7;
         return;
     }
 
-    if (GetBoxMonDataAt(boxId, boxPos, MON_DATA_HELD_ITEM) != ITEM_NONE
-     || GetBoxMonDataAt(boxId, boxPos, MON_DATA_MARKINGS) != 0)
-    {
-        gSpecialVar_Result = 7; // Protected by held item or PC marking
-        return;
-    }
+    SetMuseumTypeMask(typeMask);
+    ConvertIntToDecimalStringN(gStringVar1, donatedCount, STR_CONV_MODE_LEFT_ALIGN, 2);
 
-    species = GetBoxMonDataAt(boxId, boxPos, MON_DATA_SPECIES);
-    if (species == SPECIES_NONE)
+    if (newTypes > 0)
     {
-        gSpecialVar_Result = 0;
-        return;
+        u32 prize = newTypes * MUSEUM_REWARD_PER_TYPE;
+        AddMoney(&gSaveBlock1Ptr->money, prize);
+        ConvertIntToDecimalStringN(gStringVar2, prize, STR_CONV_MODE_LEFT_ALIGN, 6);
+        gSpecialVar_Result = (skippedCount > 0) ? 9 : 1; // 1 = all donated + prize, 9 = donated + prize (some skipped)
     }
-
-    if (IsMuseumExcludedSpecies(species))
+    else
     {
-        gSpecialVar_Result = 4;
-        return;
+        gSpecialVar_Result = (skippedCount > 0) ? 10 : 2; // 2 = donated (no new types), 10 = donated (some skipped)
     }
-
-    ZeroBoxMonAt(boxId, boxPos);
-    ProcessMuseumTypeDonationSpecies(species);
 }
 
 static const u8 sMuseumText_AllWingsComplete[] = _("ALL 17 WINGS COMPLETE!");
