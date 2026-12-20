@@ -10249,12 +10249,24 @@ u32 GetDonatedBoxSlotMask(void)
     return sDonateSlotMask;
 }
 
+static void Task_FadeToDonateBox(u8 taskId)
+{
+    if (!gPaletteFade.active)
+    {
+        CleanupOverworldWindowsAndTilemaps();
+        sDonateBoxId = 0xFF;
+        sDonateSlotMask = 0;
+        EnterPokeStorage(OPTION_DONATE_MONS);
+        DestroyTask(taskId);
+    }
+}
+
 void ChooseBoxMonsForDonation(void)
 {
-    sDonateBoxId = 0xFF;
-    sDonateSlotMask = 0;
-    EnterPokeStorage(OPTION_DONATE_MONS);
+    FadeScreen(FADE_TO_BLACK, 0);
+    CreateTask(Task_FadeToDonateBox, 80);
 }
+
 void RemoveSelectedPcMon(struct Pokemon *mon)
 {
     struct BoxPokemon *boxmon = GetBoxedMonPtr(gSpecialVar_MonBoxId, gSpecialVar_MonBoxPos);
