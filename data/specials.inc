@@ -644,4 +644,5 @@ gSpecials::
 	def_special Museum_BufferFossilQuestStatus
 	def_special Museum_CheckFossilEggReady
 	def_special Museum_MarkFossilEggClaimed
-	def_special ChooseBoxMonsForDonation
+	def_special ChooseBoxMonsForDonation, waitstate=1
+
