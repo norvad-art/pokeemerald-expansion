@@ -2008,7 +2008,7 @@ static void CB2_ReturnToPokeStorage(void)
     sStorage = Alloc(sizeof(*sStorage));
     if (sStorage == NULL)
     {
-        if (sStorage->boxOption == OPTION_SELECT_MON || boxOption == OPTION_DONATE_MONS)
+        if (sCurrentBoxOption == OPTION_SELECT_MON || sCurrentBoxOption == OPTION_DONATE_MONS)
             SetMainCallback2(CB2_ReturnToFieldContinueScript);
         else
             SetMainCallback2(CB2_ExitPokeStorage);
@@ -3845,7 +3845,7 @@ static void Task_ChangeScreen(u8 taskId)
     {
     case SCREEN_CHANGE_EXIT_BOX:
     default:
-        if (sStorage->boxOption == OPTION_SELECT_MON || boxOption == OPTION_DONATE_MONS)
+        if (sStorage->boxOption == OPTION_SELECT_MON || sStorage->boxOption == OPTION_DONATE_MONS)
             SetMainCallback2(CB2_ReturnToFieldContinueScript);
         else
             SetMainCallback2(CB2_ExitPokeStorage);
@@ -7452,6 +7452,41 @@ static u8 InBoxInput_SelectingMultiple(void)
     }
     else
     {
+        if (sStorage->boxOption == OPTION_DONATE_MONS)
+        {
+            u8 curBox = StorageGetCurrentBox();
+            u8 minCol = min(sMultiMove->fromColumn, sMultiMove->toColumn);
+            u8 minRow = min(sMultiMove->fromRow, sMultiMove->toRow);
+            u8 colCount = abs(sMultiMove->fromColumn - sMultiMove->toColumn) + 1;
+            u8 rowCount = abs(sMultiMove->fromRow - sMultiMove->toRow) + 1;
+            u32 mask = 0;
+            u8 r, c;
+
+            for (r = 0; r < rowCount; r++)
+            {
+                for (c = 0; c < colCount; c++)
+                {
+                    u8 slot = (minRow + r) * IN_BOX_COLUMNS + (minCol + c);
+                    if (slot < IN_BOX_COUNT && GetBoxMonDataAt(curBox, slot, MON_DATA_SPECIES) != SPECIES_NONE)
+                        mask |= (1u << slot);
+                }
+            }
+
+            sStorage->inBoxMovingMode = MOVE_MODE_NORMAL;
+            sStorage->cursorShadowSprite->invisible = FALSE;
+            if (mask != 0)
+            {
+                sDonateBoxId = curBox;
+                sDonateSlotMask = mask;
+                PlaySE(SE_SELECT);
+            }
+            else
+            {
+                PlaySE(SE_FAILURE);
+            }
+            return INPUT_MULTIMOVE_SINGLE;
+        }
+
         if (MultiMove_GetOrigin() == sCursorPosition)
         {
             // Doing a multiple mon selection but only chose 1 mon
@@ -7468,6 +7503,7 @@ static u8 InBoxInput_SelectingMultiple(void)
         }
     }
 }
+
 
 static u8 InBoxInput_MovingMultiple(void)
 {
