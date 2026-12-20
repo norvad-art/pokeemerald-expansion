@@ -2013,15 +2013,6 @@ static void CB2_ReturnToPokeStorage(void)
         else
             SetMainCallback2(CB2_ExitPokeStorage);
     }
-    else
-    {
-        sStorage->boxOption = sCurrentBoxOption;
-        sStorage->isReopening = TRUE;
-        sStorage->state = 0;
-        sStorage->taskId = CreateTask(Task_InitPokeStorage, 3);
-        SetMainCallback2(CB2_PokeStorage);
-    }
-}
 
 static void ResetAllBgCoords(void)
 {
