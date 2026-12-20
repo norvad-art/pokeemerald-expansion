@@ -69,7 +69,11 @@ void SetWaldaPhrase(const u8 *src);
 bool32 IsWaldaPhraseEmpty(void);
 
 void ChooseMonFromStorage();
+void ChooseBoxMonsForDonation(void);
+u8 GetDonatedBoxId(void);
+u32 GetDonatedBoxSlotMask(void);
 u32 CountPartyNonEggMons(void);
 void RemoveSelectedPcMon(struct Pokemon *mon);
+
 
 #endif // GUARD_POKEMON_STORAGE_SYSTEM_H
