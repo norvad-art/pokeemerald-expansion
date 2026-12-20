@@ -7455,10 +7455,15 @@ static u8 InBoxInput_SelectingMultiple(void)
         if (sStorage->boxOption == OPTION_DONATE_MONS)
         {
             u8 curBox = StorageGetCurrentBox();
-            u8 minCol = min(sMultiMove->fromColumn, sMultiMove->toColumn);
-            u8 minRow = min(sMultiMove->fromRow, sMultiMove->toRow);
-            u8 colCount = abs(sMultiMove->fromColumn - sMultiMove->toColumn) + 1;
-            u8 rowCount = abs(sMultiMove->fromRow - sMultiMove->toRow) + 1;
+            u8 origin = MultiMove_GetOrigin();
+            u8 fromCol = origin % IN_BOX_COLUMNS;
+            u8 fromRow = origin / IN_BOX_COLUMNS;
+            u8 toCol = sCursorPosition % IN_BOX_COLUMNS;
+            u8 toRow = sCursorPosition / IN_BOX_COLUMNS;
+            u8 minCol = min(fromCol, toCol);
+            u8 minRow = min(fromRow, toRow);
+            u8 colCount = abs(fromCol - toCol) + 1;
+            u8 rowCount = abs(fromRow - toRow) + 1;
             u32 mask = 0;
             u8 r, c;
 
