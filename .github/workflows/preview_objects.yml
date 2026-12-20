@@ -1,0 +1,22 @@
+name: Preview Overworld Objects (PNG)
+on:
+  workflow_dispatch:
+
+jobs:
+  render-object-previews:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      - name: Install Pillow
+        run: python3 -m pip install --quiet pillow
+
+      - name: Render Overworld Object Previews
+        run: python3 tools/render_object_previews.py
+
+      - name: Upload Object Preview PNGs
+        uses: actions/upload-artifact@v4
+        with:
+          name: overworld-object-previews
+          path: object_previews/*.png
