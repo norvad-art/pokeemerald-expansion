@@ -9,18 +9,22 @@ OUT_DIR = ROOT / "object_previews"
 
 EVENT_OBJECTS_H = ROOT / "include/constants/event_objects.h"
 POINTERS_H = ROOT / "src/data/object_events/object_event_graphics_info_pointers.h"
-INFO_H = ROOT / "src/data/object_events/object_event_graphics_info.h"
-PIC_TABLES_H = ROOT / "src/data/object_events/object_event_pic_tables.h"
-GRAPHICS_H = ROOT / "src/data/object_events/object_event_graphics.h"
 MOVEMENT_C = ROOT / "src/event_object_movement.c"
-BERRY_TABLES_H = ROOT / "src/data/object_events/berry_tree_graphics_tables.h"
-FIELD_EFFECT_PICS_H = ROOT / "src/data/field_effects/field_effect_object_pic_tables.h"
+OBJ_EVENTS_DIR = ROOT / "src/data/object_events"
+FIELD_EFFECTS_DIR = ROOT / "src/data/field_effects"
 
 
 def strip_comments(text: str) -> str:
     text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
     text = re.sub(r"//.*", "", text)
     return text
+
+
+def iter_header_texts(*dirs: Path):
+    for d in dirs:
+        if d.exists():
+            for h in sorted(d.glob("*.h")):
+                yield strip_comments(h.read_text(encoding="utf-8", errors="ignore"))
 
 
 def load_jasc_pal(pal_path: Path):
@@ -59,46 +63,36 @@ def parse_pointers():
 
 
 def parse_graphics_info():
-    text = strip_comments(INFO_H.read_text(encoding="utf-8", errors="ignore"))
     infos = {}
     pattern = re.compile(
         r"const\s+struct\s+ObjectEventGraphicsInfo\s+([A-Za-z0-9_]+)\s*=\s*\{(.*?)\};",
         flags=re.S,
     )
-    for m in pattern.finditer(text):
-        struct_name = m.group(1)
-        body = m.group(2)
-        pal_m = re.search(r"\.paletteTag\s*=\s*([A-Z0-9_]+)", body)
-        w_m = re.search(r"\.width\s*=\s*(\d+)", body)
-        h_m = re.search(r"\.height\s*=\s*(\d+)", body)
-        img_m = re.search(r"\.images\s*=\s*([A-Za-z0-9_]+)", body)
-        infos[struct_name] = {
-            "paletteTag": pal_m.group(1) if pal_m else "OBJ_EVENT_PAL_TAG_NPC_1",
-            "width": int(w_m.group(1)) if w_m else 16,
-            "height": int(h_m.group(1)) if h_m else 32,
-            "images": img_m.group(1) if img_m else None,
-        }
+    for text in iter_header_texts(OBJ_EVENTS_DIR, FIELD_EFFECTS_DIR):
+        for m in pattern.finditer(text):
+            struct_name = m.group(1)
+            body = m.group(2)
+            pal_m = re.search(r"\.paletteTag\s*=\s*([A-Z0-9_]+)", body)
+            w_m = re.search(r"\.width\s*=\s*(\d+)", body)
+            h_m = re.search(r"\.height\s*=\s*(\d+)", body)
+            img_m = re.search(r"\.images\s*=\s*([A-Za-z0-9_]+)", body)
+            infos[struct_name] = {
+                "paletteTag": pal_m.group(1) if pal_m else "OBJ_EVENT_PAL_TAG_NPC_1",
+                "width": int(w_m.group(1)) if w_m else 16,
+                "height": int(h_m.group(1)) if h_m else 32,
+                "images": img_m.group(1) if img_m else None,
+            }
     return infos
-
-
 def parse_pic_tables():
-    sources = [PIC_TABLES_H]
-    if BERRY_TABLES_H.exists():
-        sources.append(BERRY_TABLES_H)
-    if FIELD_EFFECT_PICS_H.exists():
-        sources.append(FIELD_EFFECT_PICS_H)
-
     tables = {}
-    for src in sources:
-        text = strip_comments(src.read_text(encoding="utf-8", errors="ignore"))
-        pattern = re.compile(
-            r"const\s+struct\s+SpriteFrameImage\s+([A-Za-z0-9_]+)\[\]\s*=\s*\{(.*?)\};",
-            flags=re.S,
-        )
+    pattern = re.compile(
+        r"const\s+struct\s+SpriteFrameImage\s+([A-Za-z0-9_]+)\[\]\s*=\s*\{(.*?)\};",
+        flags=re.S,
+    )
+    for text in iter_header_texts(OBJ_EVENTS_DIR, FIELD_EFFECTS_DIR):
         for m in pattern.finditer(text):
             table_name = m.group(1)
             body = m.group(2)
-            # Match overworld_frame(pic, w, h, frameIdx)
             of_m = re.search(
                 r"overworld_frame\s*\(\s*([A-Za-z0-9_]+)\s*,\s*\d+\s*,\s*\d+\s*,\s*(\d+)\s*\)",
                 body,
@@ -106,36 +100,38 @@ def parse_pic_tables():
             if of_m:
                 tables[table_name] = (of_m.group(1), int(of_m.group(2)))
                 continue
-            # Match overworld_ascending_frames(pic, w, h) or obj_frame_tiles(pic)
             any_m = re.search(
-                r"(?:overworld_ascending_frames|obj_frame_tiles)\s*\(\s*([A-Za-z0-9_]+)",
+                r"(?:overworld_ascending_frames|overworld_frames|obj_frame_tiles)\s*\(\s*([A-Za-z0-9_]+)",
                 body,
             )
             if any_m:
                 tables[table_name] = (any_m.group(1), 0)
+                continue
+            raw_m = re.search(r"\{\s*([A-Za-z0-9_]+)\s*,", body)
+            if raw_m:
+                tables[table_name] = (raw_m.group(1), 0)
     return tables
 
 
 def parse_assets_and_palettes():
-    gfx_text = strip_comments(GRAPHICS_H.read_text(encoding="utf-8", errors="ignore"))
     mov_text = strip_comments(MOVEMENT_C.read_text(encoding="utf-8", errors="ignore"))
-
     pic_paths = {}
     pal_paths = {}
 
-    for m in re.finditer(
-        r"const\s+u(?:8|16|32)\s+([A-Za-z0-9_]+)\[\]\s*=\s*INC(?:GFX|BIN)_U(?:8|16|32)\s*\(\s*\"([^\"]+)\"",
-        gfx_text,
-    ):
-        sym, path_str = m.group(1), m.group(2)
-        if path_str.endswith(".png"):
-            pic_paths[sym] = ROOT / path_str
-        elif path_str.endswith(".4bpp"):
-            png_candidate = ROOT / path_str.replace(".4bpp", ".png")
-            if png_candidate.exists():
-                pic_paths[sym] = png_candidate
-        elif path_str.endswith(".pal"):
-            pal_paths[sym] = ROOT / path_str
+    for text in iter_header_texts(OBJ_EVENTS_DIR, FIELD_EFFECTS_DIR):
+        for m in re.finditer(
+            r"const\s+u(?:8|16|32)\s+([A-Za-z0-9_]+)\[\]\s*=\s*INC(?:GFX|BIN)_U(?:8|16|32)\s*\(\s*\"([^\"]+)\"",
+            text,
+        ):
+            sym, path_str = m.group(1), m.group(2)
+            if path_str.endswith(".png"):
+                pic_paths[sym] = ROOT / path_str
+            elif path_str.endswith(".4bpp"):
+                png_candidate = ROOT / path_str.replace(".4bpp", ".png")
+                if png_candidate.exists():
+                    pic_paths[sym] = png_candidate
+            elif path_str.endswith(".pal"):
+                pal_paths[sym] = ROOT / path_str
 
     tag_to_pal_sym = {}
     pal_table_m = re.search(
@@ -156,14 +152,12 @@ def parse_assets_and_palettes():
 
     return pic_paths, tag_to_colors
 
-# --- APPEND THIS TO THE BOTTOM OF tools/render_object_previews.py ---
 
 def render_sprite_frame(png_path: Path, width: int, height: int, frame_idx: int, pal_colors):
     if not png_path or not png_path.exists():
         return None
     im = Image.open(png_path)
     if im.mode == "P":
-        # Apply JASC palette colors, making index 0 transparent
         flat_pal = []
         for r, g, b, _ in pal_colors:
             flat_pal.extend([r, g, b])
@@ -179,7 +173,6 @@ def render_sprite_frame(png_path: Path, width: int, height: int, frame_idx: int,
                     px[x, y] = (0, 0, 0, 0)
     else:
         rgba = im.convert("RGBA")
-        # Treat top-left pixel as transparent background if no alpha
         bg = rgba.getpixel((0, 0))
         if bg[3] == 255:
             px = rgba.load()
@@ -194,6 +187,7 @@ def render_sprite_frame(png_path: Path, width: int, height: int, frame_idx: int,
     if fx + width > rgba.width or fy + height > rgba.height:
         fx, fy = 0, 0
     return rgba.crop((fx, fy, fx + width, fy + height))
+
 
 def main():
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -250,7 +244,6 @@ def main():
             y0 = 36 + r * cell_h
             draw.rectangle([x0, y0, x0 + cell_w - 8, y0 + cell_h - 6], fill=(34, 38, 46, 255), outline=(62, 68, 82, 255))
 
-            # Checkerboard preview box
             box_x, box_y = x0 + 6, y0 + 6
             box_size = 66
             draw.rectangle([box_x, box_y, box_x + box_size, box_y + box_size], fill=(52, 58, 70, 255))
@@ -275,6 +268,6 @@ def main():
         sheet.save(out_file)
         print(f"Wrote {out_file}")
 
+
 if __name__ == "__main__":
     main()
-
