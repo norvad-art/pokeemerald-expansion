@@ -559,7 +559,7 @@ EWRAM_DATA static u8 sMovingMonOrigBoxPos = 0;
 EWRAM_DATA static bool8 sAutoActionOn = 0;
 EWRAM_DATA static bool8 sJustOpenedBag = 0;
 EWRAM_DATA static bool8 sRefreshDisplayMonGfx = FALSE;
-EWRAM_DATA static u8 sDonateBoxId = 0xFF;
+EWRAM_DATA static u8 sDonateBoxId = 0;
 EWRAM_DATA static u32 sDonateSlotMask = 0;
 
 // Main tasks
