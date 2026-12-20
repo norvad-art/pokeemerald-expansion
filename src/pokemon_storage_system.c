@@ -73,7 +73,8 @@ enum {
     OPTION_MOVE_ITEMS,
     OPTION_EXIT,
     OPTIONS_COUNT,
-    OPTION_SELECT_MON
+    OPTION_SELECT_MON,
+    OPTION_DONATE_MONS,
 };
 
 // IDs for messages to print with PrintMessage
