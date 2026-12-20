@@ -559,6 +559,8 @@ EWRAM_DATA static u8 sMovingMonOrigBoxPos = 0;
 EWRAM_DATA static bool8 sAutoActionOn = 0;
 EWRAM_DATA static bool8 sJustOpenedBag = 0;
 EWRAM_DATA static bool8 sRefreshDisplayMonGfx = FALSE;
+EWRAM_DATA static u8 sDonateBoxId = 0xFF;
+EWRAM_DATA static u32 sDonateSlotMask = 0;
 
 // Main tasks
 static void Task_InitPokeStorage(u8);
@@ -592,6 +594,7 @@ static void Task_HandleWallpapers(u8);
 static void Task_NameBox(u8);
 static void Task_PrintCantStoreMail(u8);
 static void Task_HandleMovingMonFromParty(u8);
+static void Task_ConfirmDonateSelection(u8);
 
 // Input handlers
 static u8 InBoxInput_Normal(void);
@@ -1982,7 +1985,7 @@ static void EnterPokeStorage(u8 boxOption)
     sStorage = Alloc(sizeof(*sStorage));
     if (sStorage == NULL)
     {
-        if (boxOption == OPTION_SELECT_MON)
+        if (boxOption == OPTION_SELECT_MON || boxOption == OPTION_DONATE_MONS)
             SetMainCallback2(CB2_ReturnToFieldContinueScript);
         else
             SetMainCallback2(CB2_ExitPokeStorage);
@@ -2005,7 +2008,7 @@ static void CB2_ReturnToPokeStorage(void)
     sStorage = Alloc(sizeof(*sStorage));
     if (sStorage == NULL)
     {
-        if (sStorage->boxOption == OPTION_SELECT_MON)
+        if (sStorage->boxOption == OPTION_SELECT_MON || boxOption == OPTION_DONATE_MONS)
             SetMainCallback2(CB2_ReturnToFieldContinueScript);
         else
             SetMainCallback2(CB2_ExitPokeStorage);
@@ -2493,7 +2496,19 @@ static void Task_PokeStorageMain(u8 taskId)
         // Wait for multi move to cancel, then
         // do a normal move.
         if (!MultiMove_RunFunction())
-            SetPokeStorageTask(Task_MoveMon);
+        {
+            if (sStorage->boxOption == OPTION_DONATE_MONS)
+            {
+                if (sDonateSlotMask != 0)
+                    SetPokeStorageTask(Task_ConfirmDonateSelection);
+                else
+                    SetPokeStorageTask(Task_PokeStorageMain);
+            }
+            else
+            {
+                SetPokeStorageTask(Task_MoveMon);
+            }
+        }
         break;
     case MSTATE_MULTIMOVE_RUN_MOVED:
         if (!MultiMove_RunFunction())
@@ -3764,6 +3779,57 @@ static void Task_OnBPressed(u8 taskId)
     }
 }
 
+static const u8 sText_DonateSelectedPkmn[] = _("Donate selected POKéMON?");
+
+static void Task_ConfirmDonateSelection(u8 taskId)
+{
+    switch (sStorage->state)
+    {
+    case 0:
+        FillWindowPixelBuffer(WIN_MESSAGE, PIXEL_FILL(1));
+        AddTextPrinterParameterized(WIN_MESSAGE, FONT_NORMAL, sText_DonateSelectedPkmn, 0, 1, TEXT_SKIP_DRAW, NULL);
+        DrawTextBorderOuter(WIN_MESSAGE, 2, 14);
+        PutWindowTilemap(WIN_MESSAGE);
+        CopyWindowToVram(WIN_MESSAGE, COPYWIN_GFX);
+        ScheduleBgCopyTilemapToVram(0);
+        ShowYesNoWindow(0);
+        sStorage->state = 1;
+        break;
+    case 1:
+        switch (Menu_ProcessInputNoWrapClearOnChoose())
+        {
+        case 0: // Yes
+            PlaySE(SE_PC_OFF);
+            ClearBottomWindow();
+            sStorage->state = 2;
+            break;
+        case 1: // No
+        case MENU_B_PRESSED:
+            PlaySE(SE_SELECT);
+            ClearBottomWindow();
+            sDonateBoxId = 0xFF;
+            sDonateSlotMask = 0;
+            SetPokeStorageTask(Task_PokeStorageMain);
+            break;
+        }
+        break;
+    case 2:
+        ComputerScreenCloseEffect(20, 0, 1);
+        sStorage->state = 3;
+        break;
+    case 3:
+        if (!IsComputerScreenCloseEffectActive())
+        {
+            UpdateBoxToSendMons();
+            gPartiesCount[B_TRAINER_PLAYER] = CalculatePlayerPartyCount();
+            sStorage->screenChangeType = SCREEN_CHANGE_EXIT_BOX;
+            SetPokeStorageTask(Task_ChangeScreen);
+        }
+        break;
+    }
+}
+
+
 static void Task_ChangeScreen(u8 taskId)
 {
     struct BoxPokemon *boxMons;
@@ -3779,7 +3845,7 @@ static void Task_ChangeScreen(u8 taskId)
     {
     case SCREEN_CHANGE_EXIT_BOX:
     default:
-        if (sStorage->boxOption == OPTION_SELECT_MON)
+        if (sStorage->boxOption == OPTION_SELECT_MON || boxOption == OPTION_DONATE_MONS)
             SetMainCallback2(CB2_ReturnToFieldContinueScript);
         else
             SetMainCallback2(CB2_ExitPokeStorage);
@@ -7239,39 +7305,64 @@ static u8 InBoxInput_Normal(void)
             break;
         }
 
-        if ((JOY_NEW(A_BUTTON)) && SetSelectionMenuTexts())
+        if (JOY_NEW(A_BUTTON))
         {
-            if (!sAutoActionOn)
-                return INPUT_IN_MENU;
-
-            if (sStorage->boxOption != OPTION_MOVE_MONS || sIsMonBeingMoved == TRUE)
+            if (sStorage->boxOption == OPTION_DONATE_MONS)
             {
-                switch (GetMenuItemTextId(0))
+                if (sAutoActionOn)
                 {
-                case MENU_STORE:
-                    return INPUT_DEPOSIT;
-                case MENU_WITHDRAW:
-                    return INPUT_WITHDRAW;
-                case MENU_MOVE:
-                    return INPUT_MOVE_MON;
-                case MENU_SHIFT:
-                    return INPUT_SHIFT_MON;
-                case MENU_PLACE:
-                    return INPUT_PLACE_MON;
-                case MENU_TAKE:
-                    return INPUT_TAKE_ITEM;
-                case MENU_GIVE:
-                    return INPUT_GIVE_ITEM;
-                case MENU_SWITCH:
-                    return INPUT_SWITCH_ITEMS;
-                case MENU_SELECT:
-                    return INPUT_SELECT_MON;
+                    sStorage->inBoxMovingMode = MOVE_MODE_MULTIPLE_SELECTING;
+                    return INPUT_MULTIMOVE_START;
+                }
+                else if (GetBoxMonDataAt(StorageGetCurrentBox(), sCursorPosition, MON_DATA_SPECIES) != SPECIES_NONE)
+                {
+                    sDonateBoxId = StorageGetCurrentBox();
+                    sDonateSlotMask = (1u << sCursorPosition);
+                    PlaySE(SE_SELECT);
+                    SetPokeStorageTask(Task_ConfirmDonateSelection);
+                    return INPUT_NONE;
+                }
+                else
+                {
+                    PlaySE(SE_FAILURE);
+                    return INPUT_NONE;
                 }
             }
-            else
+
+            if (SetSelectionMenuTexts())
             {
-                sStorage->inBoxMovingMode = MOVE_MODE_MULTIPLE_SELECTING;
-                return INPUT_MULTIMOVE_START;
+                if (!sAutoActionOn)
+                    return INPUT_IN_MENU;
+
+                if (sStorage->boxOption != OPTION_MOVE_MONS || sIsMonBeingMoved == TRUE)
+                {
+                    switch (GetMenuItemTextId(0))
+                    {
+                    case MENU_STORE:
+                        return INPUT_DEPOSIT;
+                    case MENU_WITHDRAW:
+                        return INPUT_WITHDRAW;
+                    case MENU_MOVE:
+                        return INPUT_MOVE_MON;
+                    case MENU_SHIFT:
+                        return INPUT_SHIFT_MON;
+                    case MENU_PLACE:
+                        return INPUT_PLACE_MON;
+                    case MENU_TAKE:
+                        return INPUT_TAKE_ITEM;
+                    case MENU_GIVE:
+                        return INPUT_GIVE_ITEM;
+                    case MENU_SWITCH:
+                        return INPUT_SWITCH_ITEMS;
+                    case MENU_SELECT:
+                        return INPUT_SELECT_MON;
+                    }
+                }
+                else
+                {
+                    sStorage->inBoxMovingMode = MOVE_MODE_MULTIPLE_SELECTING;
+                    return INPUT_MULTIMOVE_START;
+                }
             }
         }
 
@@ -10107,9 +10198,26 @@ void ChooseMonFromStorage(void)
     EnterPokeStorage(OPTION_SELECT_MON);
 }
 
+u8 GetDonatedBoxId(void)
+{
+    return sDonateBoxId;
+}
+
+u32 GetDonatedBoxSlotMask(void)
+{
+    return sDonateSlotMask;
+}
+
+void ChooseBoxMonsForDonation(void)
+{
+    sDonateBoxId = 0xFF;
+    sDonateSlotMask = 0;
+    EnterPokeStorage(OPTION_DONATE_MONS);
+}
 void RemoveSelectedPcMon(struct Pokemon *mon)
 {
     struct BoxPokemon *boxmon = GetBoxedMonPtr(gSpecialVar_MonBoxId, gSpecialVar_MonBoxPos);
     BoxMonToMon(boxmon, mon);
     ZeroBoxMonData(boxmon);
 }
+
