@@ -56,6 +56,39 @@ script SlateportCity_OceanicMuseum_1F_EventScript_EntranceAttendant {
     end
 }
 
+script SlateportCity_OceanicMuseum_1F_EventScript_DonationBox {
+    lock
+    special(Museum_BufferTypeWingStatus)
+    msgbox("17-TYPE WING DONATION BOX\nFilled Wings: {STR_VAR_1}/17\pMissing: {STR_VAR_2}\pOpen PC BOXES to donate regular\nPOKéMON? (Press SELECT for multi-select)", MSGBOX_YESNO)
+    if (var(VAR_RESULT) != YES) {
+        release
+        end
+    }
+    special(ChooseBoxMonsForDonation)
+    waitstate
+    special(Museum_DonateBoxTypeWing)
+    switch (var(VAR_RESULT)) {
+        case 1:
+            playfanfare(MUS_OBTAIN_ITEM)
+            msgbox("Donated {STR_VAR_1} POKéMON to the\nTYPE WING GALLERY!\pReceived ¥{STR_VAR_2} in research\nprize money!", MSGBOX_DEFAULT)
+            waitfanfare
+        case 9:
+            playfanfare(MUS_OBTAIN_ITEM)
+            msgbox("Donated {STR_VAR_1} POKéMON and received\n¥{STR_VAR_2} in research prize money!\p(Protected, Egg, or special POKéMON\nin your selection were skipped.)", MSGBOX_DEFAULT)
+            waitfanfare
+        case 2:
+            msgbox("Donated {STR_VAR_1} POKéMON to the\nTYPE WING GALLERY!\p(Those Type Wings were already\nfilled, so no new prize was awarded.)", MSGBOX_DEFAULT)
+        case 10:
+            msgbox("Donated {STR_VAR_1} POKéMON!\p(Already-filled types awarded no prize;\nprotected/special POKéMON were skipped.)", MSGBOX_DEFAULT)
+        case 7:
+            msgbox("None of the selected POKéMON could\nbe donated.\p(Eggs, Legendaries, Starters, Fossils,\nheld items, and marked POKéMON are safe.)", MSGBOX_DEFAULT)
+        case 8:
+            msgbox("BOX 14 is protected for your\nLiving Dex and cannot be donated!", MSGBOX_DEFAULT)
+    }
+    release
+    end
+}
+
 raw `
 SlateportCity_OceanicMuseum_1F_EventScript_ChooseBoxMon:
 	chooseboxmon
