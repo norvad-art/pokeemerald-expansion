@@ -155,3 +155,126 @@ def parse_assets_and_palettes():
             tag_to_colors[tag] = load_jasc_pal(p)
 
     return pic_paths, tag_to_colors
+
+# --- APPEND THIS TO THE BOTTOM OF tools/render_object_previews.py ---
+
+def render_sprite_frame(png_path: Path, width: int, height: int, frame_idx: int, pal_colors):
+    if not png_path or not png_path.exists():
+        return None
+    im = Image.open(png_path)
+    if im.mode == "P":
+        # Apply JASC palette colors, making index 0 transparent
+        flat_pal = []
+        for r, g, b, _ in pal_colors:
+            flat_pal.extend([r, g, b])
+        while len(flat_pal) < 256 * 3:
+            flat_pal.extend([0, 0, 0])
+        im.putpalette(flat_pal)
+        rgba = im.convert("RGBA")
+        px = rgba.load()
+        idx_px = im.load()
+        for y in range(im.height):
+            for x in range(im.width):
+                if idx_px[x, y] == 0:
+                    px[x, y] = (0, 0, 0, 0)
+    else:
+        rgba = im.convert("RGBA")
+        # Treat top-left pixel as transparent background if no alpha
+        bg = rgba.getpixel((0, 0))
+        if bg[3] == 255:
+            px = rgba.load()
+            for y in range(rgba.height):
+                for x in range(rgba.width):
+                    if px[x, y][:3] == bg[:3]:
+                        px[x, y] = (0, 0, 0, 0)
+
+    cols = max(1, rgba.width // width)
+    fx = (frame_idx % cols) * width
+    fy = (frame_idx // cols) * height
+    if fx + width > rgba.width or fy + height > rgba.height:
+        fx, fy = 0, 0
+    return rgba.crop((fx, fy, fx + width, fy + height))
+
+def main():
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    gfx_names = parse_gfx_enum()
+    pointers = parse_pointers()
+    infos = parse_graphics_info()
+    pic_tables = parse_pic_tables()
+    pic_paths, tag_to_colors = parse_assets_and_palettes()
+
+    default_pal = tag_to_colors.get(
+        "OBJ_EVENT_PAL_TAG_NPC_1",
+        [(i * 16, i * 16, i * 16, 255) for i in range(16)],
+    )
+
+    items = []
+    for gfx_name in gfx_names:
+        struct_name = pointers.get(gfx_name)
+        info = infos.get(struct_name) if struct_name else None
+        if not info:
+            items.append((gfx_name, 16, 32, None))
+            continue
+        w, h = info["width"], info["height"]
+        pal = tag_to_colors.get(info["paletteTag"], default_pal)
+        pic_entry = pic_tables.get(info["images"])
+        sprite_img = None
+        if pic_entry:
+            pic_sym, frame_idx = pic_entry
+            png_path = pic_paths.get(pic_sym)
+            sprite_img = render_sprite_frame(png_path, w, h, frame_idx, pal)
+        items.append((gfx_name, w, h, sprite_img))
+
+    per_page = 90
+    cols = 5
+    cell_w = 270
+    cell_h = 84
+    scale = 2
+    total_pages = max(1, math.ceil(len(items) / per_page))
+
+    for page in range(total_pages):
+        chunk = items[page * per_page : (page + 1) * per_page]
+        rows = math.ceil(len(chunk) / cols)
+        sheet = Image.new("RGBA", (cols * cell_w + 20, rows * cell_h + 44), (24, 26, 32, 255))
+        draw = ImageDraw.Draw(sheet)
+        draw.text(
+            (12, 12),
+            f"Overworld Object Graphics — Page {page + 1}/{total_pages} ({len(items)} total)",
+            fill=(235, 240, 255, 255),
+        )
+
+        for idx, (gfx_name, w, h, sprite_img) in enumerate(chunk):
+            r = idx // cols
+            c = idx % cols
+            x0 = 10 + c * cell_w
+            y0 = 36 + r * cell_h
+            draw.rectangle([x0, y0, x0 + cell_w - 8, y0 + cell_h - 6], fill=(34, 38, 46, 255), outline=(62, 68, 82, 255))
+
+            # Checkerboard preview box
+            box_x, box_y = x0 + 6, y0 + 6
+            box_size = 66
+            draw.rectangle([box_x, box_y, box_x + box_size, box_y + box_size], fill=(52, 58, 70, 255))
+
+            if sprite_img is not None:
+                sw, sh = sprite_img.size
+                s = scale if (sw * scale <= box_size and sh * scale <= box_size) else 1
+                resized = sprite_img.resize((sw * s, sh * s), Image.NEAREST)
+                px = box_x + (box_size - resized.width) // 2
+                py = box_y + (box_size - resized.height) // 2
+                sheet.paste(resized, (px, py), resized)
+            else:
+                draw.text((box_x + 12, box_y + 26), "N/A", fill=(160, 160, 175, 255))
+
+            short_name = gfx_name.replace("OBJ_EVENT_GFX_", "")
+            draw.text((x0 + 78, y0 + 14), short_name[:26], fill=(245, 245, 250, 255))
+            if len(short_name) > 26:
+                draw.text((x0 + 78, y0 + 28), short_name[26:52], fill=(245, 245, 250, 255))
+            draw.text((x0 + 78, y0 + 48), f"{w}x{h}", fill=(150, 205, 255, 255))
+
+        out_file = OUT_DIR / f"objects_page_{page + 1}.png"
+        sheet.save(out_file)
+        print(f"Wrote {out_file}")
+
+if __name__ == "__main__":
+    main()
+
