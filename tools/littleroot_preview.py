@@ -10,7 +10,7 @@ NUM_TILES_IN_PRIMARY = 512
 NUM_METATILES_IN_PRIMARY = 512
 
 PRIMARY_DIR = Path("data/tilesets/primary/general")
-SECONDARY_DIR = Path("data/tilesets/secondary/lilycove")
+SECONDARY_DIR = Path("data/tilesets/secondary/petalburg")
 
 def load_jasc_pal(pal_path):
     lines = pal_path.read_text(encoding="utf-8", errors="ignore").splitlines()
@@ -162,7 +162,7 @@ if __name__ == "__main__":
     out_dir.mkdir(exist_ok=True)
     cache = build_metatile_cache()
 
-    for name in ["SafariZone_South", "SafariZone_North", "SafariZone_Northeast", "SafariZone_Southwest", "SafariZone_Southeast", "SafariZone_Northwest"]:
+    for name in ["LittlerootTown"]:
         bin_path = f"data/layouts/{name}/map.bin"
         if Path(bin_path).exists():
             render_map_png(bin_path, out_dir / f"preview_{name}.png", cache, draw_grid=True)
