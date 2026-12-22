@@ -113,6 +113,7 @@ def build_metatile_cache():
 
 def render_map_png(map_bin_path, out_png_path, cache, draw_grid=True):
     data = Path(map_bin_path).read_bytes()
+    print(f"{map_bin_path}: {len(data)} bytes")
     grid = struct.unpack(f"<{MAP_WIDTH * MAP_HEIGHT}H", data)
     img = Image.new("RGBA", (MAP_WIDTH * 16, MAP_HEIGHT * 16))
     for y in range(MAP_HEIGHT):
