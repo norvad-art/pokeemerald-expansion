@@ -4,8 +4,8 @@ import struct
 from pathlib import Path
 from PIL import Image, ImageDraw
 
-MAP_WIDTH = 40
-MAP_HEIGHT = 40
+MAP_WIDTH = 20
+MAP_HEIGHT = 20
 NUM_TILES_IN_PRIMARY = 512
 NUM_METATILES_IN_PRIMARY = 512
 
