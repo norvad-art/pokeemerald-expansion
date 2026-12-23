@@ -23,6 +23,11 @@ script LittlerootTown_EventScript_WarpToSafari {
     end
 }
 
+script LittlerootTown_EventScript_DaycareSign {
+    msgbox("POKéMON DAY CARE\n“Let us raise your POKéMON & EGGS!”", MSGBOX_SIGN)
+    end
+}
+
 raw `
 .include "data/maps/LittlerootTown/og_scripts.inc"
 `
