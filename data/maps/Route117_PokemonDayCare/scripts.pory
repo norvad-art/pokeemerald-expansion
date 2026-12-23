@@ -1,0 +1,9 @@
+mapscripts Route117_PokemonDayCare_MapScripts {
+    MAP_SCRIPT_ON_TRANSITION {
+        setflag(FLAG_LANDMARK_POKEMON_DAYCARE)
+    }
+}
+
+raw `
+.include "data/maps/Route117_PokemonDayCare/og_scripts.inc"
+`
