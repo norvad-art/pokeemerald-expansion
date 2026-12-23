@@ -43,7 +43,7 @@ def patch_littleroot(grid, x0=13, y0=12, sign_pos=(9, 3), width=MAP_WIDTH, heigh
     if sign_pos is not None:
         sx, sy = sign_pos
         if 0 <= sx < width and 0 <= sy < height:
-            grid[sy * width + sx] = 0x0C07
+            grid[sy * width + sx] = 0x0C03
 
 if __name__ == "__main__":
     map_path = "data/layouts/LittlerootTown/map.bin"
