@@ -43,12 +43,12 @@ def place_building(grid, x0, y0, matrix, width=MAP_WIDTH, height=MAP_HEIGHT, doo
                 flags = door_flags if meta_id == door_meta else house_flags[min(dy, 3)][min(dx, 3)]
                 grid[gy * width + gx] = flags | meta_id
 
-def patch_littleroot(grid, x0=13, y0=12, sign_pos=(16, 16), width=MAP_WIDTH, height=MAP_HEIGHT):
+def patch_littleroot(grid, x0=13, y0=12, sign_pos=(9, 3), width=MAP_WIDTH, height=MAP_HEIGHT):
     place_building(grid, x0=x0, y0=y0, matrix=LITTLEROOT_BUILDING_4X4, width=width, height=height)
     if sign_pos is not None:
         sx, sy = sign_pos
         if 0 <= sx < width and 0 <= sy < height:
-            grid[sy * width + sx] = grid[7 * width + 7]
+            grid[sy * width + sx] = 0x0C07
 
 if __name__ == "__main__":
     map_path = "data/layouts/LittlerootTown/map.bin"
