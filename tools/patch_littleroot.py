@@ -25,11 +25,6 @@ def save_grid(path_str, grid, width=MAP_WIDTH, height=MAP_HEIGHT):
     Path(path_str).write_bytes(struct.pack(f"<{width * height}H", *grid))
 
 def place_building(grid, x0, y0, matrix, width=MAP_WIDTH, height=MAP_HEIGHT, door_meta=0x013):
-    """
-    Stamps a 2D metatile matrix onto `grid` with top-left at (x0, y0).
-    Copies exact collision/elevation flags from the player's house at (3, 4..7)
-    and assigns walkable door flags from (4, 7) to `door_meta`.
-    """
     house_flags = [
         [grid[(4 + dy) * width + 3] & 0xFC00 for _ in range(4)]
         for dy in range(4)
@@ -53,6 +48,6 @@ def patch_littleroot(grid, x0=13, y0=12, sign_pos=(9, 3), width=MAP_WIDTH, heigh
 if __name__ == "__main__":
     map_path = "data/layouts/LittlerootTown/map.bin"
     littleroot_grid = load_grid(map_path)
-    patch_littleroot(littleroot_grid, x0=13, y0=12, sign_pos=(16, 16))
+    patch_littleroot(littleroot_grid, x0=13, y0=12, sign_pos=(9, 3))
     save_grid(map_path, littleroot_grid)
     print("Patched LittlerootTown successfully.")
