@@ -12,6 +12,9 @@ jobs:
       - name: Install Pillow
         run: python3 -m pip install --quiet pillow
 
+      - name: Patch Littleroot Town
+        run: python3 tools/patch_littleroot.py
+
       - name: Render Map & Tileset Previews
         run: python3 tools/littleroot_preview.py
 
