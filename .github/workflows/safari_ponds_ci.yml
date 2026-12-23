@@ -24,7 +24,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build
-          key: pokeemerald-build-${{ hashFiles('include/**', 'src/**', 'data/**', 'tools/patch_safari_ponds.py') }}
+          key: pokeemerald-build-${{ hashFiles('include/**', 'src/**', 'data/**', 'tools/patch_safari_ponds.py', 'tools/patch_littleroot.py') }}
           restore-keys: |
             pokeemerald-build-
 
@@ -34,8 +34,10 @@ jobs:
             ./tools/poryscript/poryscript -i "$file" -o "${file%.pory}.inc" -fc tools/poryscript/font_config.json -cc tools/poryscript/command_config.json
           done
 
-      - name: Patch Safari Zone Ponds
-        run: python3 tools/patch_safari_ponds.py
+      - name: Patch Maps (Safari Ponds & Littleroot)
+        run: |
+          python3 tools/patch_safari_ponds.py
+          python3 tools/patch_littleroot.py
 
       - name: Build ROM
         run: make -j$(nproc) || make -j1
