@@ -1,11 +1,7 @@
 #!/usr/bin/env python3
 import struct
-import sys
 from pathlib import Path
 from PIL import Image, ImageDraw
-
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from patch_littleroot import patch_littleroot
 
 MAP_WIDTH = 20
 MAP_HEIGHT = 20
@@ -116,8 +112,7 @@ def build_metatile_cache():
 def render_map_png(map_bin_path, out_png_path, cache, draw_grid=True):
     data = Path(map_bin_path).read_bytes()
     print(f"{map_bin_path}: {len(data)} bytes")
-    grid = list(struct.unpack(f"<{MAP_WIDTH * MAP_HEIGHT}H", data))
-    patch_littleroot(grid, x0=13, y0=12, sign_pos=(16, 16))
+    grid = struct.unpack(f"<{MAP_WIDTH * MAP_HEIGHT}H", data)
 
     img = Image.new("RGBA", (MAP_WIDTH * 16, MAP_HEIGHT * 16))
     for y in range(MAP_HEIGHT):
