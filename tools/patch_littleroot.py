@@ -35,7 +35,7 @@ def place_building(grid, x0, y0, matrix, width=MAP_WIDTH, height=MAP_HEIGHT, doo
         for dx, meta_id in enumerate(row):
             gx, gy = x0 + dx, y0 + dy
             if 0 <= gx < width and 0 <= gy < height:
-                flags = door_flags if meta_id == door_meta else house_flags[min(dy, 3)][min(dx, 3)]
+                flags = 0x0000 if meta_id == door_meta else house_flags[min(dy, 3)][min(dx, 3)]
                 grid[gy * width + gx] = flags | meta_id
 
 def place_sign(grid, pos, width=MAP_WIDTH, height=MAP_HEIGHT):
