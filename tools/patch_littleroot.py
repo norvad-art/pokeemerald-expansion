@@ -29,7 +29,6 @@ def place_building(grid, x0, y0, matrix, width=MAP_WIDTH, height=MAP_HEIGHT, doo
         [grid[(4 + dy) * width + 3] & 0xFC00 for _ in range(4)]
         for dy in range(4)
     ]
-    door_flags = grid[7 * width + 4] & 0xFC00
 
     for dy, row in enumerate(matrix):
         for dx, meta_id in enumerate(row):
