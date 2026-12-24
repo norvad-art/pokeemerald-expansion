@@ -645,4 +645,7 @@ gSpecials::
 	def_special Museum_CheckFossilEggReady
 	def_special Museum_MarkFossilEggClaimed
 	def_special ChooseBoxMonsForDonation, waitstate=1
+	def_special PreviewBreedingPairEgg
+	def_special ConsumeBreedingPairForEgg
+
 
