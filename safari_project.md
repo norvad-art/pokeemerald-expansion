@@ -21,10 +21,10 @@
 
 ### 2. Birch's Lab Starter Kit (`data/maps/LittlerootTown_ProfessorBirchsLab/scripts.pory`)
 - Lets the player choose Bulbasaur, Charmander, or Squirtle (Level 5), registers their 3-stage line, unlocks the National Dex, Running Shoes, all 6 Safari Zone areas (`FLAG_SYS_GAME_CLEAR`), and Dynamo/Balance Badges (`FLAG_BADGE03_GET`, `FLAG_BADGE05_GET`) for overworld Rock Smash and Surf.
-- Grants Town Map, Pokeblock Case, Mach Bike, Acro Bike, Old/Good/Super Rods, HM03 Surf, HM06 Rock Smash, 10 Poke Balls, and 3,000 Yen.
+- Grants Town Map, Mach Bike, Acro Bike, Old/Good/Super Rods, HM03 Surf, HM06 Rock Smash, 10 Poke Balls, and 3,000 Yen (removed `ITEM_POKEBLOCK_CASE` to keep gameplay streamlined).
 
-### 3. Free Safari Zone Entry (`data/maps/Route121_SafariZoneEntrance/scripts.pory` + `og_scripts.inc`)
-- Removed the 500 Yen fee check/deduction and money box UI; full `EventScript_PokemonCenterPC` is active in the entrance lobby.
+### 3. Free & Pokeblock-Free Safari Zone Entry (`data/maps/Route121_SafariZoneEntrance/scripts.pory` + `og_scripts.inc`)
+- Removed the 500 Yen fee check/deduction, money box UI, and `ITEM_POKEBLOCK_CASE` entry requirement; full `EventScript_PokemonCenterPC` is active in the entrance lobby.
 
 ### 4. Catch-Only Full Evolutionary Family Pokedex Registration (`src/pokedex.c`)
 - Disabled `FLAG_SET_SEEN` on wild encounters so entries only unlock when obtained in the party or PC (and stay permanently registered even if released or traded later).
@@ -71,15 +71,9 @@
 - **Area 1 (`SafariZone_South`) Pond & Meadow Layout:**
   - Placed a `6x3` surfable/fishable pond in the central meadow at `x: 21..26, y: 29..31` with its clean bottom shoreline lip (`0x3002`) on `y: 32`.
   - Added a `2`-row walkable path strip (`y: 33..34`) and a new `6x4` encounter tall grass patch (`0x300D`) in the south clearing (`x: 21..26, y: 35..38`), keeping the south border trees (`y: 39`) intact.
+- **Fast PNG Map & Tileset Preview Pipeline (`tools/render_safari_preview.py` & `.github/workflows/preview_maps.yml`):** Created a ~15-second GitHub Actions workflow using Pillow to composite `tiles.png`, `metatiles.bin`, and `.pal` files from `primary/general` and `secondary/lilycove` (`NUM_TILES_IN_PRIMARY = 512`, `NUM_METATILES_IN_PRIMARY = 512`) into coordinate-labeled `640x640` PNG previews (`preview_SafariZone_*.png`) plus a hex-indexed `preview_tileset_reference.png` sheet.
+- **Dedicated Pond ROM Build Workflow (`.github/workflows/safari_ponds_ci.yml`):** Added a separate CI workflow that runs `tools/patch_safari_ponds.py` prior to `make` and caches `build/` against `tools/patch_safari_ponds.py`, preserving `.github/workflows/safari_ci.yml` as an untouched fallback.
 
-• Fast PNG Map & Tileset Preview Pipeline (tools/render_safari_preview.py & .github/workflows/preview_maps.yml): Created a ~15-second GitHub Actions workflow using Pillow to composite tiles.png, metatiles.bin, and .pal files from primary/general and secondary/lilycove (NUM_TILES_IN_PRIMARY = 512, NUM_METATILES_IN_PRIMARY = 512) into coordinate-labeled 640x640 PNG previews (preview_SafariZone_*.png) plus a hex-indexed preview_tileset_reference.png sheet.
-• Dedicated Pond ROM Build Workflow (.github/workflows/safari_ponds_ci.yml): Added a separate CI workflow that runs tools/patch_safari_ponds.py prior to make and caches build/ against tools/patch_safari_ponds.py, preserving .github/workflows/safari_ci.yml as an untouched fallback.
-
----
-
-### `safari_project.md` — Part 2 of 3 (Completed Features 9–11 & File Inventory)
-
-```markdown
 ### 9. Museum Curator NPC & Slateport Oceanic Museum Warp Connection
 - **Curator NPC (`data/maps/SafariZone_South/map.json` & `scripts.pory`):** Placed `OBJ_EVENT_GFX_OLD_MAN` at `(26, 24)` (`SafariZone_South_EventScript_MuseumCurator`) with a `MSGBOX_YESNO` prompt that hides Team Aqua grunts (`FLAG_HIDE_SLATEPORT_CITY_OCEANIC_MUSEUM_AQUA_GRUNTS`), ensures Capt. Stern is visible (`clearflag(FLAG_HIDE_SLATEPORT_CITY_OCEANIC_MUSEUM_2F_CAPTAIN_STERN)`), and warps the player into `MAP_SLATEPORT_CITY_OCEANIC_MUSEUM_1F` at `(9, 7)`, plus a dedicated return warp at `(26, 25)` (`warp_id: 1`).
 - **Museum Interior Setup (`data/maps/SlateportCity_OceanicMuseum_1F/map.json` & `2F/map.json`):** Enabled `allow_running: true` on both floors, removed the 50 Yen entrance fee `coord_events` on `1F`, and retargeted the south exit warps at `(9, 8)` and `(10, 8)` directly back to `MAP_SAFARI_ZONE_SOUTH` (`dest_warp_id: 1`).
@@ -100,6 +94,13 @@
   - **2F Paleontology Wing & 5 Fossil Egg Quests (`SlateportCity_OceanicMuseum_2F` Capt. Stern):** Unlocks upon donating **`SPECIES_RELICANTH`** (1% Super Rod in `SafariZone_North`), then accepts the 4 required evolved specimens for each of the 5 exclusive Fossil Eggs (`Omanyte`, `Kabuto`, `Lileep`, `Anorith`, `Aerodactyl` — explicitly allowing `Charizard` for the Aerodactyl set) and awards Level 5 Eggs via `giveegg`.
   - **Triple Donation Protection:** Automatically blocks donating any Pokemon that has a **PC Marking** (`MON_DATA_MARKINGS != 0`, e.g., Heart/Circle/Square/Triangle in PC), is **holding any item** (`MON_DATA_HELD_ITEM != ITEM_NONE`), or is stored in **Box 14** (protected Living Dex box).
 
+### 12. Littleroot Town Daycare Relocation & Universal Breeding Pair Exchange (Part 1)
+- **Littleroot Town Relocation & Layout Patcher (`tools/patch_littleroot.py`, `data/maps/LittlerootTown/map.json`, `scripts.pory`, `og_scripts.inc`):**
+  - Relocated the Pokemon Day Care building (`MAP_ROUTE117_POKEMON_DAY_CARE`) into Littleroot Town (`x0=13, y0=12`, door warp at `(14, 15)`), placed `LOCALID_LITTLEROOT_DAYCARE_MAN` at `(17, 15)` (`LittlerootTown_EventScript_DaycareMan`), and aligned `TownSign` `(9, 3)` and `DaycareSign` `(12, 15)` `bg_events` at `elevation: 3`.
+- **Incense Removal & Live Egg Preview (`src/daycare.c`, `data/specials.inc`, `data/maps/Route117_PokemonDayCare/map.json`, `scripts.pory`):**
+  - Disabled `AlterEggSpeciesWithIncenseItem()` in `_GiveEggFromDaycare()` so **Marill/Azumarill** and **Wobbuffet** produce **Azurill** and **Wynaut** Eggs without needing Sea Incense or Lax Incense.
+  - Added `PreviewBreedingPairEgg()` and `ConsumeBreedingPairForEgg()` specials so `Route117_PokemonDayCare_EventScript_CustomDaycareWoman` accepts any compatible Male + Female pair (same Egg Group) or any breedable Pokemon (M/F/Genderless) + **Ditto**, previews the exact resulting Egg species before trading, gives friendly 1-sentence rejection hints, and blocks trading away marked (`MON_DATA_MARKINGS != 0`) or item-holding (`MON_DATA_HELD_ITEM != ITEM_NONE`) Pokemon while preserving at least 1 healthy party member.
+
 ---
 
 ## Inventory of Modified & Added Files
@@ -113,26 +114,34 @@
 - `src/field_control_avatar.c` *(Modified — overworld PokeNav grant notification trigger)*
 - `src/safari_zone.c` *(Modified — paused Safari Zone step drain inside `SlateportCity_OceanicMuseum_1F` and `2F`)*
 - `src/battle_script_commands.c` *(Modified — applied 3-tier `ITEM_CATCHING_CHARM` catch rate multipliers in `ComputeCaptureOdds()`)*
+- `src/daycare.c` *(Modified — removed Incense requirement for Azurill/Wynaut and added `PreviewBreedingPairEgg()` & `ConsumeBreedingPairForEgg()`)*
 
 ### Data & Global Script Files
 - `src/data/region_map/region_map_sections.json` *(Modified — split Safari Zone into 6 `MAPSEC` entries on a 3x2 grid)*
 - `data/region_map/region_map_layout.h` *(Modified — updated region map layout grid for Safari Zone sectors)*
 - `data/scripts/pokedex_milestones.inc` *(Added — Prof. Birch PokeNav grant notification script)*
 - `data/event_scripts.s` *(Modified — included `data/scripts/pokedex_milestones.inc`)*
-- `data/specials.inc` *(Modified — registered `Museum_*` specials)*
+- `data/specials.inc` *(Modified — registered `Museum_*`, `PreviewBreedingPairEgg`, and `ConsumeBreedingPairForEgg` specials)*
 - `src/data/wild_encounters.json` *(Modified — configured custom Gen 1-3 wild encounter slots across all 6 Safari Zone areas, including Area 1, 4, and 6 pond water & fishing encounters)*
 
 ### Tools & GitHub Actions Workflows
 - `tools/patch_safari_ponds.py` *(Added — ASCII auto-tiler for Safari Zone `map.bin` ponds, tree clearings, and tall grass patches; currently patches Area 1 `SafariZone_South`)*
+- `tools/patch_littleroot.py` *(Added — patches relocated Daycare building and Town/Daycare signs into `data/layouts/LittlerootTown/map.bin`)*
 - `tools/render_safari_preview.py` *(Added — renders coordinate-gridded `640x640` map PNGs and hex-labeled metatile reference sheet)*
 - `.github/workflows/safari_ponds_ci.yml` *(Added — ROM build workflow running `tools/patch_safari_ponds.py` before `make`)*
 - `.github/workflows/preview_maps.yml` *(Added — fast ~15s PNG map & tileset preview generator workflow)*
 
 ### Map JSON & Script Files
-- `data/maps/LittlerootTown_ProfessorBirchsLab/scripts.pory` *(Added/Modified — starter selection, National Dex/badges/HMs/bikes/rods/Town Map starter kit)*
+- `data/maps/LittlerootTown/map.json` *(Modified — relocated Daycare warp/NPC and aligned TownSign `(9, 3)` & DaycareSign `(12, 15)` `bg_events`)*
+- `data/maps/LittlerootTown/scripts.pory` *(Modified — added `LittlerootTown_EventScript_DaycareSign` & `LittlerootTown_EventScript_DaycareMan`)*
+- `data/maps/LittlerootTown/og_scripts.inc` *(Modified — restored `LittlerootTown_EventScript_TownSign`)*
+- `data/maps/LittlerootTown_ProfessorBirchsLab/scripts.pory` *(Added/Modified — starter selection, National Dex/badges/HMs/bikes/rods/Town Map starter kit without Pokeblock Case)*
 - `data/maps/LittlerootTown_ProfessorBirchsLab/og_scripts.inc` *(Renamed from `scripts.inc`)*
+- `data/maps/Route117_PokemonDayCare/map.json` *(Modified — pointed `LOCALID_DAYCARE_LADY` to `Route117_PokemonDayCare_EventScript_CustomDaycareWoman`)*
+- `data/maps/Route117_PokemonDayCare/scripts.pory` *(Added/Modified — universal breeding pair exchange with live Egg preview & rejection hints)*
+- `data/maps/Route117_PokemonDayCare/og_scripts.inc` *(Renamed from `scripts.inc`)*
 - `data/maps/Route121_SafariZoneEntrance/map.json` *(Modified — placed `MartClerk` NPC at `(17, 8)`)*
-- `data/maps/Route121_SafariZoneEntrance/scripts.pory` *(Added/Modified — free Safari Zone entry, PC access, 3-tier Catching Charm upgrade, and streamlined supply mart)*
+- `data/maps/Route121_SafariZoneEntrance/scripts.pory` *(Added/Modified — free & Pokeblock-free Safari Zone entry, PC access, 3-tier Catching Charm upgrade, and streamlined supply mart)*
 - `data/maps/Route121_SafariZoneEntrance/og_scripts.inc` *(Renamed from `scripts.inc`)*
 - `data/maps/SafariZone_South/map.json` *(Modified — added directional sign `bg_event`, 4 breakable rock `object_events`, Museum Curator NPC at `(26, 24)`, and return warp at `(26, 25)`)*
 - `data/maps/SafariZone_South/scripts.pory` *(Added — South area directional sign script & Museum Curator warp script)*
@@ -159,22 +168,6 @@
 - `data/maps/SlateportCity_OceanicMuseum_2F/scripts.pory` *(Added — Paleontology Wing Relicanth unlock & 5 Fossil Egg quest script)*
 - `data/maps/SlateportCity_OceanicMuseum_2F/og_scripts.inc` *(Renamed from `scripts.inc`)*
 
-C Source & Special Registry
-
-• src/daycare.c — Commented out AlterEggSpeciesWithIncenseItem() in _GiveEggFromDaycare (removing the Sea/Lax Incense requirement for Azurill and Wynaut) and added PreviewBreedingPairEgg() and ConsumeBreedingPairForEgg().
-• data/specials.inc — Registered PreviewBreedingPairEgg and ConsumeBreedingPairForEgg.
-
-Littleroot Town Map & Scripts
-
-• data/maps/LittlerootTown/map.json — Updated LOCALID_LITTLEROOT_DAYCARE_MAN to call LittlerootTown_EventScript_DaycareMan and aligned TownSign (9, 3) and DaycareSign (12, 15) bg_events at elevation: 3.
-• data/maps/LittlerootTown/scripts.pory — Added LittlerootTown_EventScript_DaycareSign and LittlerootTown_EventScript_DaycareMan (with ASCII-safe punctuation) and cleaned up TownSign duplication.
-• data/maps/LittlerootTown/og_scripts.inc — Restored LittlerootTown_EventScript_TownSign (removing Old_ prefix).
-
-Daycare Interior Map & Scripts
-
-• data/maps/Route117_PokemonDayCare/map.json — Pointed LOCALID_DAYCARE_LADY to Route117_PokemonDayCare_EventScript_CustomDaycareWoman.
-• data/maps/Route117_PokemonDayCare/scripts.pory — Added Route117_PokemonDayCare_EventScript_CustomDaycareWoman with live Egg preview, Ditto wildcard compatibility, PC Marking/Held Item protection, and friendly rejection hints.
-
 ---
 
 ## Roadmap & Milestones
@@ -200,8 +193,17 @@ Daycare Interior Map & Scripts
 - **Status:** Completed and implemented across `include/constants/vars.h`, `include/pokedex.h`, `src/pokedex.c`, `data/specials.inc`, `data/maps/SafariZone_South/scripts.pory`, and `data/maps/SlateportCity_OceanicMuseum_1F` & `2F`.
 - **Features:** Supports PC Box (`chooseboxmon`) and Party (`ChoosePartyMon`) donations, 17-Type Wing cash prizes (`5,000 Yen` per new type) + `ITEM_MYSTIC_TICKET` (10/17) + `ITEM_OLD_SEA_MAP` (17/17 + 250 Dex), `Relicanth` Paleontology Wing unlock, all 5 Fossil Egg quests (`Omanyte`, `Kabuto`, `Lileep`, `Anorith`, `Aerodactyl`), and PC Marking / Held-Item / Box 14 donation protection.
 
-### Step #5 (Up Next): In-Zone Pokemon Request NPCs (Research Bounties) & Event Island Pilot
+### Daycare Part 2 (Up Next): 4-Slot Egg Incubator Box & Plush Toy Donation Box (`Route117_PokemonDayCare`)
+- **Left Crate (`x: 8, y: 2` `bg_event`, `elevation: 3`, `BG_EVENT_PLAYER_FACING_ANY`):** **4-Slot Multi-Egg Incubator** (`Route117_PokemonDayCare_EventScript_EggIncubator`).
+  - **Save Storage (`include/global.h`):** Add `struct BoxPokemon incubatorEggs[4]` to `struct SaveBlock1` (inspect `include/global.h` for save sector size assertions first; clear emulator `.sav` files after modifying `SaveBlock1`).
+  - **Background Hatching (`src/daycare.c`):** Hook into `ShouldEggHatch()` every 256 overworld steps to decrement stored Eggs' `MON_DATA_FRIENDSHIP` (remaining hatch cycles) down to `1` while the player explores the Safari Zone with full party space, so withdrawn Eggs hatch on the next step cycle and trigger full evolutionary line Pokedex registration.
+  - **Specials & Menu (`src/daycare.c`, `data/specials.inc`, `Route117_PokemonDayCare/scripts.pory`):** Implement `GetIncubatorEggCount`, `DepositPartyEggToIncubator` (via `ChoosePartyMon`), and `WithdrawIncubatorEggToParty` (via `dynmultistack`).
+- **Right Crate (`x: 9, y: 2` `bg_event`, `elevation: 3`, `BG_EVENT_PLAYER_FACING_ANY`):** **Plush Toy Donation Box** (`Route117_PokemonDayCare_EventScript_ToyDonationBox`).
+  - Accepts duplicate Secret Base Plush Dolls won from the Rest House Slot Machine (`checkdecoration` / `removedecoration`) so the 10-slot Doll bag never fills up, displaying a heartwarming charity message about gifting plushies to visiting children and young Pokemon (with optional donation milestone counter).
+
+### Step #5 (Up Next): In-Zone Pokemon Request NPCs (Research Bounties), Self-Service Plush Slot Machine & Event Island Pilot
 - Place Researcher NPCs across the Safari Zone Rest Houses / areas who pay cash bounties for catching requested species (scanning both the active party and all 14 PC Boxes automatically).
+- Add a **Self-Service Yen -> Plush Slot Machine** in a Rest House (`checkmoney` / `removemoney` -> temporary Coins -> `PlaySlotMachine` -> auto-dispenses `DECOR_*_DOLL` plushies on payout, paired with the Daycare Toy Donation Box).
 - Add a Safari Zone Pilot NPC who checks `ITEM_MYSTIC_TICKET` / `ITEM_OLD_SEA_MAP` and warps the player to Navel Rock (`Lugia` / `Ho-Oh`) and Faraway Island (`Mew`).
 
 ### Step #6: In-Zone NPC Trades (`src/data/ingame_trades.h` + `scripts.pory`)
