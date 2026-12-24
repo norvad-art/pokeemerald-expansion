@@ -4,7 +4,7 @@ mapscripts Route117_PokemonDayCare_MapScripts {
     }
 }
 
-script Route117_PokemonDayCare_EventScript_DaycareWoman {
+script Route117_PokemonDayCare_EventScript_CustomDaycareWoman {
     lock
     faceplayer
     msgbox("Welcome to the POKEMON DAY CARE!\pBring me any compatible breeding pair,\nor a POKEMON with DITTO, and I will\ltrade you their EGG!", MSGBOX_YESNO)
@@ -17,8 +17,7 @@ script Route117_PokemonDayCare_EventScript_DaycareWoman {
     msgbox("Please select the first POKEMON.", MSGBOX_DEFAULT)
     fadescreen(FADE_TO_BLACK)
     special(ChoosePartyMon)
-    waitstate
-    if (var(VAR_0x8004) == PARTY_NOTHING_CHOSEN) {
+    if (var(VAR_0x8004) >= 6) {
         release
         end
     }
@@ -27,8 +26,7 @@ script Route117_PokemonDayCare_EventScript_DaycareWoman {
     msgbox("Please select the second POKEMON.", MSGBOX_DEFAULT)
     fadescreen(FADE_TO_BLACK)
     special(ChoosePartyMon)
-    waitstate
-    if (var(VAR_0x8004) == PARTY_NOTHING_CHOSEN) {
+    if (var(VAR_0x8004) >= 6) {
         release
         end
     }
