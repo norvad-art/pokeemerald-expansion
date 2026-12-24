@@ -1567,3 +1567,150 @@ u16 TakePokemonFromRoute5Daycare(void)
     return SPECIES_NONE;
 #endif
 }
+
+// Return codes for PreviewBreedingPairEgg:
+// 0 = Compatible! (gSpecialVar_0x8008 = eggSpecies, gStringVar1/2 = parent names, gStringVar3 = egg species name)
+// 1 = Same slot selected
+// 2 = One or both selected slots are Eggs
+// 3 = One or both have PC Markings or Held Items (protected)
+// 4 = Would leave player with 0 alive usable Pokemon
+// 5 = Unbreedable species (No Eggs Discovered / Legendary / Baby / Two Dittos)
+// 6 = Same gender (and neither is Ditto) or genderless without Ditto
+// 7 = Different Egg Groups
+void PreviewBreedingPairEgg(void)
+{
+    u8 slot1 = gSpecialVar_0x8004;
+    u8 slot2 = gSpecialVar_0x8005;
+    struct Pokemon *mon1, *mon2;
+    enum Species species1, species2, motherSpecies, eggSpecies;
+    u32 gender1, gender2;
+    u16 eggGroups1[EGG_GROUPS_PER_MON], eggGroups2[EGG_GROUPS_PER_MON];
+    u32 i, usableMons = 0;
+
+    if (slot1 >= PARTY_SIZE || slot2 >= PARTY_SIZE || slot1 == slot2)
+    {
+        gSpecialVar_Result = 1;
+        return;
+    }
+
+    mon1 = &gParties[B_TRAINER_PLAYER][slot1];
+    mon2 = &gParties[B_TRAINER_PLAYER][slot2];
+    species1 = GetMonData(mon1, MON_DATA_SPECIES);
+    species2 = GetMonData(mon2, MON_DATA_SPECIES);
+
+    if (species1 == SPECIES_NONE || species2 == SPECIES_NONE)
+    {
+        gSpecialVar_Result = 1;
+        return;
+    }
+
+    if (GetMonData(mon1, MON_DATA_IS_EGG) || GetMonData(mon2, MON_DATA_IS_EGG))
+    {
+        gSpecialVar_Result = 2;
+        return;
+    }
+
+    // Protection: block marked or item-holding Pokemon
+    if (GetMonData(mon1, MON_DATA_MARKINGS) != 0
+     || GetMonData(mon2, MON_DATA_MARKINGS) != 0
+     || GetMonData(mon1, MON_DATA_HELD_ITEM) != ITEM_NONE
+     || GetMonData(mon2, MON_DATA_HELD_ITEM) != ITEM_NONE)
+    {
+        gSpecialVar_Result = 3;
+        return;
+    }
+
+    // Ensure at least 1 alive non-Egg Pokemon remains in party
+    for (i = 0; i < gPartiesCount[B_TRAINER_PLAYER]; i++)
+    {
+        if (i != slot1 && i != slot2
+            && GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_SPECIES) != SPECIES_NONE
+            && !GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_IS_EGG)
+            && GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_HP) > 0)
+        {
+            usableMons++;
+        }
+    }
+    if (usableMons == 0)
+    {
+        gSpecialVar_Result = 4;
+        return;
+    }
+
+    eggGroups1[0] = gSpeciesInfo[species1].eggGroups[0];
+    eggGroups1[1] = gSpeciesInfo[species1].eggGroups[1];
+    eggGroups2[0] = gSpeciesInfo[species2].eggGroups[0];
+    eggGroups2[1] = gSpeciesInfo[species2].eggGroups[1];
+
+    // Unbreedable or two Dittos
+    if (eggGroups1[0] == EGG_GROUP_NO_EGGS_DISCOVERED
+     || eggGroups2[0] == EGG_GROUP_NO_EGGS_DISCOVERED
+     || (IS_DITTO(species1) && IS_DITTO(species2)))
+    {
+        gSpecialVar_Result = 5;
+        return;
+    }
+
+    gender1 = GetMonGender(mon1);
+    gender2 = GetMonGender(mon2);
+
+    if (IS_DITTO(species1))
+    {
+        motherSpecies = species2;
+    }
+    else if (IS_DITTO(species2))
+    {
+        motherSpecies = species1;
+    }
+    else
+    {
+        if (gender1 == MON_GENDERLESS || gender2 == MON_GENDERLESS || gender1 == gender2)
+        {
+            gSpecialVar_Result = 6;
+            return;
+        }
+        if (!EggGroupsOverlap(eggGroups1, eggGroups2))
+        {
+            gSpecialVar_Result = 7;
+            return;
+        }
+        motherSpecies = (gender1 == MON_FEMALE) ? species1 : species2;
+    }
+
+    eggSpecies = GetEggSpecies(motherSpecies);
+
+    // Handle Nidoran-F/M and Illumise/Volbeat 50/50 split
+    for (i = 0; i < ARRAY_COUNT(sGenderDivergentSpecies); i++)
+    {
+        if (eggSpecies == sGenderDivergentSpecies[i][0] || eggSpecies == sGenderDivergentSpecies[i][1])
+        {
+            eggSpecies = sGenderDivergentSpecies[i][RandomPercentage(RNG_DAYCARE_MALE_CHILD, 50)];
+            break;
+        }
+    }
+
+    gSpecialVar_0x8008 = eggSpecies;
+    StringCopy(gStringVar1, GetSpeciesName(species1));
+    StringCopy(gStringVar2, GetSpeciesName(species2));
+    StringCopy(gStringVar3, GetSpeciesName(eggSpecies));
+    gSpecialVar_Result = 0;
+}
+
+void ConsumeBreedingPairForEgg(void)
+{
+    u8 slot1 = gSpecialVar_0x8004;
+    u8 slot2 = gSpecialVar_0x8005;
+
+    if (slot1 >= PARTY_SIZE || slot2 >= PARTY_SIZE || slot1 == slot2)
+    {
+        gSpecialVar_Result = FALSE;
+        return;
+    }
+
+    ZeroMonData(&gParties[B_TRAINER_PLAYER][slot1]);
+    ZeroMonData(&gParties[B_TRAINER_PLAYER][slot2]);
+    CompactPartySlots();
+    CalculatePlayerPartyCount();
+    gSpecialVar_Result = TRUE;
+}
+
