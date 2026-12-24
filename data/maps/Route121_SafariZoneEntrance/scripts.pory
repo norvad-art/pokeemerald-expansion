@@ -22,10 +22,6 @@ script Route121_SafariZoneEntrance_EventScript_EntranceCounterTrigger {
 }
 
 script Route121_SafariZoneEntrance_EventScript_TryEnterSafariZone {
-    checkitem(ITEM_POKEBLOCK_CASE)
-    if (var(VAR_RESULT) == 0) {
-        goto(Route121_SafariZoneEntrance_EventScript_NoPokeblockCase)
-    }
     call(Route121_SafariZoneEntrance_EventScript_CheckHasRoomForPokemon)
     msgbox(Route121_SafariZoneEntrance_Text_HereAreYourSafariBalls, MSGBOX_DEFAULT)
     playfanfare(MUS_OBTAIN_ITEM)
