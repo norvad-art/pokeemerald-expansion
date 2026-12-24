@@ -207,7 +207,7 @@
       "type": "sign",
       "x": 16,
       "y": 16,
-      "elevation": 0,
+      "elevation": 3,
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
       "script": "LittlerootTown_EventScript_TownSign"
     },
