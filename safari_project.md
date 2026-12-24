@@ -159,6 +159,22 @@
 - `data/maps/SlateportCity_OceanicMuseum_2F/scripts.pory` *(Added — Paleontology Wing Relicanth unlock & 5 Fossil Egg quest script)*
 - `data/maps/SlateportCity_OceanicMuseum_2F/og_scripts.inc` *(Renamed from `scripts.inc`)*
 
+C Source & Special Registry
+
+• src/daycare.c — Commented out AlterEggSpeciesWithIncenseItem() in _GiveEggFromDaycare (removing the Sea/Lax Incense requirement for Azurill and Wynaut) and added PreviewBreedingPairEgg() and ConsumeBreedingPairForEgg().
+• data/specials.inc — Registered PreviewBreedingPairEgg and ConsumeBreedingPairForEgg.
+
+Littleroot Town Map & Scripts
+
+• data/maps/LittlerootTown/map.json — Updated LOCALID_LITTLEROOT_DAYCARE_MAN to call LittlerootTown_EventScript_DaycareMan and aligned TownSign (9, 3) and DaycareSign (12, 15) bg_events at elevation: 3.
+• data/maps/LittlerootTown/scripts.pory — Added LittlerootTown_EventScript_DaycareSign and LittlerootTown_EventScript_DaycareMan (with ASCII-safe punctuation) and cleaned up TownSign duplication.
+• data/maps/LittlerootTown/og_scripts.inc — Restored LittlerootTown_EventScript_TownSign (removing Old_ prefix).
+
+Daycare Interior Map & Scripts
+
+• data/maps/Route117_PokemonDayCare/map.json — Pointed LOCALID_DAYCARE_LADY to Route117_PokemonDayCare_EventScript_CustomDaycareWoman.
+• data/maps/Route117_PokemonDayCare/scripts.pory — Added Route117_PokemonDayCare_EventScript_CustomDaycareWoman with live Egg preview, Ditto wildcard compatibility, PC Marking/Held Item protection, and friendly rejection hints.
+
 ---
 
 ## Roadmap & Milestones
