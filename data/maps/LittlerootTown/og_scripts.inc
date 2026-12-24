@@ -387,7 +387,7 @@ LittlerootTown_EventScript_GoSaveBirchTrigger::
 	releaseall
 	end
 
-LittlerootTown_EventScript_TownSign::
+Old_LittlerootTown_EventScript_TownSign::
 	msgbox LittlerootTown_Text_TownSign, MSGBOX_SIGN
 	end
 
