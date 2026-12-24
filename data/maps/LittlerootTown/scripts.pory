@@ -28,11 +28,6 @@ script LittlerootTown_EventScript_DaycareSign {
     end
 }
 
-script LittlerootTown_EventScript_TownSign {
-    msgbox("LITTLEROOT TOWN\n“A town that can't be shaded any hue.”", MSGBOX_SIGN)
-    end
-}
-
 raw `
 .include "data/maps/LittlerootTown/og_scripts.inc"
 `
