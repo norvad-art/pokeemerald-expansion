@@ -1012,8 +1012,9 @@ static void _GiveEggFromDaycare(struct DayCare *daycare)
         return;
 
     species = DetermineEggSpeciesAndParentSlots(daycare, parentSlots);
-    if (P_INCENSE_BREEDING < GEN_9)
-        AlterEggSpeciesWithIncenseItem(&species, daycare);
+    // Removed incense check so Azurill and Wynaut breed freely without Incense
+   // if (P_INCENSE_BREEDING < GEN_9)
+        // AlterEggSpeciesWithIncenseItem(&species, daycare);
     SetInitialEggData(&egg, species, daycare);
     InheritIVs(&egg, daycare);
     InheritPokeball(&egg, daycare);
