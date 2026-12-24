@@ -29,7 +29,7 @@ script LittlerootTown_EventScript_DaycareSign {
 }
 
 script LittlerootTown_EventScript_DaycareMan {
-    msgbox("I am the DAY CARE MAN!\pStep inside and show my wife a\ncompatible pair—or any POKEMON\lwith DITTO—to receive an EGG.\pYou can even store up to 4 EGGS in\nthe incubator boxes inside while you\lexplore the SAFARI ZONE!", MSGBOX_NPC)
+    msgbox("I am the DAY CARE MAN!\pStep inside and show my wife a\ncompatible pair, or any POKEMON\lwith DITTO, to receive an EGG.\pYou can even store up to 4 EGGS in\nthe incubator boxes inside while you\lexplore the SAFARI ZONE!", MSGBOX_NPC)
     end
 }
 
