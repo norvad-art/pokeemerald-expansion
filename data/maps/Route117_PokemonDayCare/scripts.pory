@@ -4,6 +4,76 @@ mapscripts Route117_PokemonDayCare_MapScripts {
     }
 }
 
+script Route117_PokemonDayCare_EventScript_DaycareWoman {
+    lock
+    faceplayer
+    msgbox("Welcome to the POKEMON DAY CARE!\pBring me any compatible breeding pair,\nor a POKEMON with DITTO, and I will\ltrade you their EGG!", MSGBOX_YESNO)
+    if (var(VAR_RESULT) == NO) {
+        msgbox("Come back anytime you would like to\nresearch POKEMON EGGS!", MSGBOX_DEFAULT)
+        release
+        end
+    }
+
+    msgbox("Please select the first POKEMON.", MSGBOX_DEFAULT)
+    fadescreen(FADE_TO_BLACK)
+    special(ChoosePartyMon)
+    waitstate
+    if (var(VAR_0x8004) == PARTY_NOTHING_CHOSEN) {
+        release
+        end
+    }
+    copyvar(VAR_0x8009, VAR_0x8004)
+
+    msgbox("Please select the second POKEMON.", MSGBOX_DEFAULT)
+    fadescreen(FADE_TO_BLACK)
+    special(ChoosePartyMon)
+    waitstate
+    if (var(VAR_0x8004) == PARTY_NOTHING_CHOSEN) {
+        release
+        end
+    }
+
+    copyvar(VAR_0x8005, VAR_0x8004)
+    copyvar(VAR_0x8004, VAR_0x8009)
+    copyvar(VAR_0x800A, VAR_0x8005)
+
+    special(PreviewBreedingPairEgg)
+    switch (var(VAR_RESULT)) {
+        case 0:
+            msgbox("Oh! Pairing {STR_VAR_1} and {STR_VAR_2}\nwill produce a {STR_VAR_3} EGG!\pWould you like to trade them for\nthis {STR_VAR_3} EGG?", MSGBOX_YESNO)
+            if (var(VAR_RESULT) == YES) {
+                copyvar(VAR_0x8004, VAR_0x8009)
+                copyvar(VAR_0x8005, VAR_0x800A)
+                special(ConsumeBreedingPairForEgg)
+                if (var(VAR_RESULT) == TRUE) {
+                    playfanfare(MUS_OBTAIN_ITEM)
+                    message("{PLAYER} handed over the pair and\nreceived a {STR_VAR_3} EGG!")
+                    waitfanfare
+                    giveegg(VAR_0x8008)
+                    msgbox("Take good care of that EGG!\nKeep it in your party to hatch it.", MSGBOX_DEFAULT)
+                }
+            } else {
+                msgbox("Changed your mind? Come back\nanytime!", MSGBOX_DEFAULT)
+            }
+        case 1:
+            msgbox("You selected the same POKEMON twice!", MSGBOX_DEFAULT)
+        case 2:
+            msgbox("You cannot use an EGG as a parent!", MSGBOX_DEFAULT)
+        case 3:
+            msgbox("One of those POKEMON has a PC Marking\nor is holding an item.\pPlease remove it first so you do not\nlose anything important!", MSGBOX_DEFAULT)
+        case 4:
+            msgbox("You must keep at least one healthy\nPOKEMON in your party!", MSGBOX_DEFAULT)
+        case 5:
+            msgbox("Babies, Fossils, Legendaries, or two\nDITTO cannot produce an EGG!", MSGBOX_DEFAULT)
+        case 6:
+            msgbox("Those two cannot breed!\nPair a Male and Female, or use DITTO.", MSGBOX_DEFAULT)
+        case 7:
+            msgbox("Those two belong to different EGG\nGROUPS. Try pairing one with DITTO!", MSGBOX_DEFAULT)
+    }
+    release
+    end
+}
+
 raw `
 .include "data/maps/Route117_PokemonDayCare/og_scripts.inc"
 `
