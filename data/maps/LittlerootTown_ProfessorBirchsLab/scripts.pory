@@ -125,7 +125,7 @@ script EventScript_GiveStarterKit {
     addmoney(3000)
     setvar(VAR_LITTLEROOT_TOWN_STATE, 5)
     waitfanfare
-    msgbox("PROF. BIRCH: You received your partner,\nthe NATIONAL POKeDEX, TOWN MAP,\lPOKeBLOCK CASE, RUNNING SHOES, BIKES,\lRODS, HMs, 10 POKe BALLS, and ¥3000!\pWalk north out of LITTLEROOT TOWN to\nenter the SAFARI ZONE!", MSGBOX_DEFAULT)
+    msgbox("PROF. BIRCH: You received your partner,\nthe NATIONAL POKeDEX, TOWN MAP,\lRUNNING SHOES, BIKES, RODS, HMs,\l10 POKe BALLS, and ¥3000!\pWalk north out of LITTLEROOT TOWN to\nenter the SAFARI ZONE!", MSGBOX_DEFAULT)
     return
 }
 
