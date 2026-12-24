@@ -114,7 +114,6 @@ script EventScript_GiveStarterKit {
     setflag(FLAG_BADGE05_GET) // Unlocks overworld Surf
     special(EnableNationalPokedex)
     additem(ITEM_TOWN_MAP, 1)
-    additem(ITEM_POKEBLOCK_CASE, 1)
     additem(ITEM_MACH_BIKE, 1)
     additem(ITEM_ACRO_BIKE, 1)
     additem(ITEM_OLD_ROD, 1)
