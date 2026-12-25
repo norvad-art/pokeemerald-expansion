@@ -476,6 +476,8 @@ def build_map_and_layout(cols, rows, hall_grid_secondary):
         "coord_events": [],
         "bg_events": []
     }
+    (MAP_DIR / "map.json").write_text(json.dumps(map_json, indent=2) + "\n")
+    
     (MAP_DIR / "scripts.pory").write_text(
         'mapscripts FossilMuseum_MapScripts {}\n\n'
         'script FossilMuseum_EventScript_Curator {\n'
