@@ -476,8 +476,6 @@ def build_map_and_layout(cols, rows, hall_grid_secondary):
         "coord_events": [],
         "bg_events": []
     }
-    (MAP_DIR / "map.json").write_text(json.dumps(map_json, indent=2) + "\n")
-
     (MAP_DIR / "scripts.pory").write_text(
         'mapscripts FossilMuseum_MapScripts {}\n\n'
         'script FossilMuseum_EventScript_Curator {\n'
@@ -489,6 +487,14 @@ def build_map_and_layout(cols, rows, hall_grid_secondary):
         '}\n'
     )
 
+    # 5. Include FossilMuseum/scripts.inc in data/event_scripts.s so the linker sees its symbols
+    ev_scripts_path = Path("data/event_scripts.s")
+    ev_text = ev_scripts_path.read_text()
+    inc_line = '.include "data/maps/FossilMuseum/scripts.inc"\n'
+    if inc_line not in ev_text:
+        ev_scripts_path.write_text(ev_text + "\n" + inc_line)
+
+    # 6. Update SafariZone_South Curator NPC script to warp directly to MAP_FOSSIL_MUSEUM
     sz_scripts_path = Path("data/maps/SafariZone_South/scripts.pory")
     sz_text = sz_scripts_path.read_text()
     sz_text = sz_text.replace(
@@ -501,3 +507,4 @@ if __name__ == "__main__":
     cols, rows, hall_grid = build_tileset()
     build_map_and_layout(cols, rows, hall_grid)
     print("Built FossilMuseum map and wired SafariZone_South Curator warp.")
+
