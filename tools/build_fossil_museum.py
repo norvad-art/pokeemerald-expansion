@@ -4,6 +4,7 @@ import struct
 import zlib
 from pathlib import Path
 
+MAP_JSON_PATH = Path("graphics/fossil_museum.json")
 SHEET_PATH = Path("graphics/fossil_museum_sheet.png")
 TILESET_DIR = Path("data/tilesets/secondary/fossil_museum")
 PALETTES_DIR = TILESET_DIR / "palettes"
@@ -17,6 +18,8 @@ SECONDARY_PAL_START = 6         # Palettes 6..12 available for secondary tileset
 
 METATILE_LAYER_TYPE_NORMAL = 0   # Bottom + Middle (player walks over)
 METATILE_LAYER_TYPE_COVERED = 1  # Bottom + Top (Top draws over player)
+
+TILED_FLIP_MASK = 0x1FFFFFFF
 
 def read_png_rgba(path: Path):
     """Pure-Python PNG decoder supporting 8-bit RGB, RGBA, Grayscale, Gray+Alpha, and Indexed."""
@@ -84,15 +87,15 @@ def read_png_rgba(path: Path):
     for y in range(height):
         row = []
         row_off = y * stride
-        if color_type == 6:  # RGBA 8-bit
+        if color_type == 6:
             for x in range(width):
                 o = row_off + x * 4
                 row.append((recon[o], recon[o+1], recon[o+2], recon[o+3]))
-        elif color_type == 2:  # RGB 8-bit
+        elif color_type == 2:
             for x in range(width):
                 o = row_off + x * 3
                 row.append((recon[o], recon[o+1], recon[o+2], 255))
-        elif color_type == 3:  # Indexed
+        elif color_type == 3:
             mask = (1 << bit_depth) - 1
             ppb = 8 // bit_depth
             for x in range(width):
@@ -102,12 +105,12 @@ def read_png_rgba(path: Path):
                 r, g, b = plte[idx] if idx < len(plte) else (0, 0, 0)
                 a = trns[idx] if idx < len(trns) else 255
                 row.append((r, g, b, a))
-        elif color_type == 4:  # Grayscale + Alpha
+        elif color_type == 4:
             for x in range(width):
                 o = row_off + x * 2
                 v = recon[o]
                 row.append((v, v, v, recon[o+1]))
-        else:  # Grayscale
+        else:
             for x in range(width):
                 v = recon[row_off + x]
                 row.append((v, v, v, 255))
@@ -128,7 +131,7 @@ def write_png_indexed_4bpp(path: Path, width: int, height: int, indices_2d, pal_
 
     raw_rows = bytearray()
     for y in range(height):
-        raw_rows.append(0)  # Filter type 0 (None)
+        raw_rows.append(0)
         row = indices_2d[y]
         for x in range(0, width, 2):
             hi = row[x] & 0x0F
@@ -157,51 +160,7 @@ def write_jasc_pal(path: Path, colors_rgb):
         lines.append(f"{r} {g} {b}")
     path.write_text("\n".join(lines) + "\n")
 
-def detect_scale_and_prepare(width, height, rgba):
-    if width > 512 or height > 512:
-        nw, nh = width // 2, height // 2
-        scaled = [[rgba[y * 2][x * 2] for x in range(nw)] for y in range(nh)]
-        return nw, nh, scaled
-    return width, height, rgba
-
-def extract_room_regions(width, height, rgba):
-    x_start = int(width * 0.26)
-    visited = set()
-    boxes = []
-
-    for y in range(height):
-        row = rgba[y]
-        for x in range(x_start, width):
-            r, g, b, a = row[x]
-            if a > 0 and (r > 12 or g > 12 or b > 12) and (x, y) not in visited:
-                stack = [(x, y)]
-                visited.add((x, y))
-                min_x = max_x = x
-                min_y = max_y = y
-                while stack:
-                    cx, cy = stack.pop()
-                    if cx < min_x: min_x = cx
-                    if cx > max_x: max_x = cx
-                    if cy < min_y: min_y = cy
-                    if cy > max_y: max_y = cy
-                    for nx, ny in ((cx+1,cy),(cx-1,cy),(cx,cy+1),(cx,cy-1)):
-                        if x_start <= nx < width and 0 <= ny < height and (nx, ny) not in visited:
-                            nr, ng, nb, na = rgba[ny][nx]
-                            if na > 0 and (nr > 12 or ng > 12 or nb > 12):
-                                visited.add((nx, ny))
-                                stack.append((nx, ny))
-                bw = max_x - min_x + 1
-                bh = max_y - min_y + 1
-                if bw >= 64 and bh >= 64:
-                    sx = (min_x // 16) * 16
-                    sy = (min_y // 16) * 16
-                    ex = min(((max_x + 16) // 16) * 16, width)
-                    ey = min(((max_y + 16) // 16) * 16, height)
-                    boxes.append((sx, sy, ex, ey))
-    return boxes
-
 def median_cut_15(pixels_rgb):
-    """Pure-Python median-cut color quantizer producing <= 15 representative RGB colors."""
     if not pixels_rgb:
         return [(0, 0, 0)]
     buckets = [list(set(pixels_rgb))]
@@ -229,26 +188,76 @@ def median_cut_15(pixels_rgb):
         ))
     return palette
 
-def build_tileset():
+def get_tiled_16x16_patch(sheet_rgba, sheet_w, sheet_h, sheet_cols, firstgid, raw_gid):
+    gid = raw_gid & TILED_FLIP_MASK
+    if gid < firstgid:
+        return None
+    idx = gid - firstgid
+    sx = (idx % sheet_cols) * 16
+    sy = (idx // sheet_cols) * 16
+    patch = []
+    for py in range(16):
+        row = []
+        for px in range(16):
+            if 0 <= sy + py < sheet_h and 0 <= sx + px < sheet_w:
+                row.append(sheet_rgba[sy + py][sx + px])
+            else:
+                row.append((0, 0, 0, 0))
+        patch.append(row)
+    return patch
+
+def build_from_tiled():
+    if not MAP_JSON_PATH.exists():
+        raise FileNotFoundError(f"Missing {MAP_JSON_PATH}. Please commit your Tiled JSON map there first!")
     if not SHEET_PATH.exists():
-        raise FileNotFoundError(f"Missing {SHEET_PATH}. Please commit your fossil museum PNG there first!")
+        raise FileNotFoundError(f"Missing {SHEET_PATH}. Please commit your tileset PNG there first!")
 
     TILESET_DIR.mkdir(parents=True, exist_ok=True)
     PALETTES_DIR.mkdir(parents=True, exist_ok=True)
 
-    w, h, rgba = read_png_rgba(SHEET_PATH)
-    w, h, rgba = detect_scale_and_prepare(w, h, rgba)
-    room_boxes = extract_room_regions(w, h, rgba)
-    if not room_boxes:
-        room_boxes = [(0, 0, (w // 16) * 16, (h // 16) * 16)]
+    tiled = json.loads(MAP_JSON_PATH.read_text())
+    cols = tiled["width"]
+    rows = tiled["height"]
+    ts_info = tiled["tilesets"][0]
+    firstgid = ts_info.get("firstgid", 1)
 
-    sx, sy, ex, ey = max(room_boxes, key=lambda b: (b[2] - b[0]) * (b[3] - b[1]))
-    hw = ex - sx
-    hh = ey - sy
-    hall_crop = [rgba[y][sx:ex] for y in range(sy, ey)]
+    sheet_w, sheet_h, sheet_rgba = read_png_rgba(SHEET_PATH)
+    sheet_cols = ts_info.get("columns", sheet_w // 16)
 
+    layers_by_name = {}
+    for layer in tiled["layers"]:
+        if layer.get("type") == "tilelayer":
+            layers_by_name[layer["name"].lower()] = layer["data"]
+
+    bottom_data = layers_by_name.get("bottom", [0] * (cols * rows))
+    top_data = layers_by_name.get("top", [0] * (cols * rows))
+    tree_data = layers_by_name.get("tree", [0] * (cols * rows))
+    coll_data = layers_by_name.get("collision", [0] * (cols * rows))
+
+    # Composite Bottom -> Top -> tree into a full pixel canvas (cols*16 x rows*16)
+    hw = cols * 16
+    hh = rows * 16
+    canvas = [[(0, 0, 0, 0) for _ in range(hw)] for _ in range(hh)]
+    has_overlay = [[False for _ in range(cols)] for _ in range(rows)]
+
+    for layer_idx, layer_arr in enumerate((bottom_data, top_data, tree_data)):
+        for my in range(rows):
+            for mx in range(cols):
+                gid = layer_arr[my * cols + mx]
+                patch = get_tiled_16x16_patch(sheet_rgba, sheet_w, sheet_h, sheet_cols, firstgid, gid)
+                if patch is None:
+                    continue
+                if layer_idx >= 1 and my >= 2:
+                    has_overlay[my][mx] = True
+                for py in range(16):
+                    for px in range(16):
+                        r, g, b, a = patch[py][px]
+                        if a > 128:
+                            canvas[my * 16 + py][mx * 16 + px] = (r, g, b, 255)
+
+    # Quantize all used colors into a 15-color GBA palette (+ index 0 transparent)
     opaque_colors = []
-    for row in hall_crop:
+    for row in canvas:
         for r, g, b, a in row:
             if a > 128:
                 opaque_colors.append(((r >> 3) << 3, (g >> 3) << 3, (b >> 3) << 3))
@@ -280,13 +289,8 @@ def build_tileset():
         pixels = []
         for py in range(8):
             for px_i in range(8):
-                x = tx + px_i
-                y = ty + py
-                if x < hw and y < hh:
-                    r, g, b, a = hall_crop[y][x]
-                    pixels.append(nearest_pal_index(r, g, b) if a > 128 else 0)
-                else:
-                    pixels.append(0)
+                r, g, b, a = canvas[ty + py][tx + px_i]
+                pixels.append(nearest_pal_index(r, g, b) if a > 128 else 0)
         t_tuple = tuple(pixels)
         if t_tuple not in tile_lookup:
             if len(unique_tiles) >= MAX_SECONDARY_TILES:
@@ -295,16 +299,15 @@ def build_tileset():
             unique_tiles.append(t_tuple)
         return tile_lookup[t_tuple]
 
-    cols = hw // 16
-    rows = hh // 16
-
     metatiles = [[0] * 8]
     metatile_attrs = [0x0000]
     metatile_lookup = {tuple([0] * 8): 0}
     hall_grid_secondary = []
+    coll_grid = []
 
     for my in range(rows):
         row_ids = []
+        coll_row = []
         for mx in range(cols):
             tl = get_tile_id(mx * 16, my * 16)
             tr = get_tile_id(mx * 16 + 8, my * 16)
@@ -312,22 +315,39 @@ def build_tileset():
             br = get_tile_id(mx * 16 + 8, my * 16 + 8)
 
             pal_bits = SECONDARY_PAL_START << 12
-            entries = [
-                pal_bits | (PRIMARY_TILE_OFFSET + tl),
-                pal_bits | (PRIMARY_TILE_OFFSET + tr),
-                pal_bits | (PRIMARY_TILE_OFFSET + bl),
-                pal_bits | (PRIMARY_TILE_OFFSET + br),
-                0, 0, 0, 0,
-            ]
+            is_covered = (my < 2) or (has_overlay[my][mx] and (coll_data[my * cols + mx] & TILED_FLIP_MASK) == 0)
+
+            if is_covered:
+                # Bottom layer = transparent (0), Top layer = overhead artwork (draws over player)
+                entries = [
+                    0, 0, 0, 0,
+                    pal_bits | (PRIMARY_TILE_OFFSET + tl),
+                    pal_bits | (PRIMARY_TILE_OFFSET + tr),
+                    pal_bits | (PRIMARY_TILE_OFFSET + bl),
+                    pal_bits | (PRIMARY_TILE_OFFSET + br),
+                ]
+                layer_type = METATILE_LAYER_TYPE_COVERED
+            else:
+                entries = [
+                    pal_bits | (PRIMARY_TILE_OFFSET + tl),
+                    pal_bits | (PRIMARY_TILE_OFFSET + tr),
+                    pal_bits | (PRIMARY_TILE_OFFSET + bl),
+                    pal_bits | (PRIMARY_TILE_OFFSET + br),
+                    0, 0, 0, 0,
+                ]
+                layer_type = METATILE_LAYER_TYPE_NORMAL
+
             m_tuple = tuple(entries)
             if m_tuple not in metatile_lookup:
                 sec_idx = len(metatiles)
                 metatile_lookup[m_tuple] = sec_idx
                 metatiles.append(entries)
-                layer_type = METATILE_LAYER_TYPE_COVERED if my < 2 else METATILE_LAYER_TYPE_NORMAL
                 metatile_attrs.append((layer_type << 12) | 0x00)
             row_ids.append(metatile_lookup[m_tuple])
+            is_blocked = (coll_data[my * cols + mx] & TILED_FLIP_MASK) != 0
+            coll_row.append(0x0400 if is_blocked else 0x3000)
         hall_grid_secondary.append(row_ids)
+        coll_grid.append(coll_row)
 
     num_tiles = len(unique_tiles)
     tile_rows = max(1, (num_tiles + 15) // 16)
@@ -372,14 +392,13 @@ def build_tileset():
     if "gTileset_FossilMuseum" not in headers_text:
         headers_path.write_text(headers_text + c_snippet)
 
-    print(f"Compiled gTileset_FossilMuseum: {num_tiles} tiles, {len(metatiles)} metatiles.")
-    return cols, rows, hall_grid_secondary
+    print(f"Compiled gTileset_FossilMuseum from Tiled JSON: {num_tiles} tiles, {len(metatiles)} metatiles.")
 
-def build_map_and_layout(cols, rows, hall_grid_secondary):
+    # Build map.bin & border.bin (add 1 bottom row with primary exit mat at x=7,8)
     LAYOUT_DIR.mkdir(parents=True, exist_ok=True)
     MAP_DIR.mkdir(parents=True, exist_ok=True)
 
-    width = max(12, cols)
+    width = cols
     height = rows + 1
     exit_x1 = width // 2 - 1
     exit_x2 = width // 2
@@ -387,16 +406,14 @@ def build_map_and_layout(cols, rows, hall_grid_secondary):
     grid = []
     for y in range(height):
         for x in range(width):
-            if y < rows and x < cols:
-                sec_id = hall_grid_secondary[y][x]
-                meta_id = PRIMARY_METATILE_OFFSET + sec_id
-                coll = 0x0400 if y < 2 else 0x3000
-                grid.append(coll | meta_id)
+            if y < rows:
+                meta_id = PRIMARY_METATILE_OFFSET + hall_grid_secondary[y][x]
+                grid.append(coll_grid[y][x] | meta_id)
             else:
                 if x in (exit_x1, exit_x2):
                     grid.append(0x3000 | 0x007)
                 else:
-                    grid.append(0x3000 | 0x001)
+                    grid.append(0x0400 | 0x001)
 
     (LAYOUT_DIR / "map.bin").write_bytes(struct.pack(f"<{width * height}H", *grid))
     (LAYOUT_DIR / "border.bin").write_bytes(struct.pack("<4H", 0x0000, 0x0000, 0x0000, 0x0000))
@@ -445,7 +462,7 @@ def build_map_and_layout(cols, rows, hall_grid_secondary):
         "object_events": [
             {
                 "graphics_id": "OBJ_EVENT_GFX_SCIENTIST_1",
-                "x": exit_x1 - 2,
+                "x": exit_x1 - 1,
                 "y": height - 2,
                 "elevation": 3,
                 "movement_type": "MOVEMENT_TYPE_FACE_RIGHT",
@@ -477,7 +494,7 @@ def build_map_and_layout(cols, rows, hall_grid_secondary):
         "bg_events": []
     }
     (MAP_DIR / "map.json").write_text(json.dumps(map_json, indent=2) + "\n")
-    
+
     (MAP_DIR / "scripts.pory").write_text(
         'mapscripts FossilMuseum_MapScripts {}\n\n'
         'script FossilMuseum_EventScript_Curator {\n'
@@ -489,14 +506,12 @@ def build_map_and_layout(cols, rows, hall_grid_secondary):
         '}\n'
     )
 
-    # 5. Include FossilMuseum/scripts.inc in data/event_scripts.s so the linker sees its symbols
     ev_scripts_path = Path("data/event_scripts.s")
     ev_text = ev_scripts_path.read_text()
     inc_line = '.include "data/maps/FossilMuseum/scripts.inc"\n'
     if inc_line not in ev_text:
         ev_scripts_path.write_text(ev_text + "\n" + inc_line)
 
-    # 6. Update SafariZone_South Curator NPC script to warp directly to MAP_FOSSIL_MUSEUM
     sz_scripts_path = Path("data/maps/SafariZone_South/scripts.pory")
     sz_text = sz_scripts_path.read_text()
     sz_text = sz_text.replace(
@@ -506,7 +521,5 @@ def build_map_and_layout(cols, rows, hall_grid_secondary):
     sz_scripts_path.write_text(sz_text)
 
 if __name__ == "__main__":
-    cols, rows, hall_grid = build_tileset()
-    build_map_and_layout(cols, rows, hall_grid)
-    print("Built FossilMuseum map and wired SafariZone_South Curator warp.")
-
+    build_from_tiled()
+    print("Built FossilMuseum from graphics/fossil_museum.json successfully.")
