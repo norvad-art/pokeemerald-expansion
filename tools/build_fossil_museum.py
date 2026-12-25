@@ -474,27 +474,27 @@ def build_from_tiled():
 
     print(f"Compiled gTileset_FossilMuseum (7 palettes): {num_tiles} tiles, {len(metatiles)} metatiles.")
 
-    # Build map.bin & border.bin at exact Tiled dimensions (16x12)
+    # Build map.bin & border.bin at exact Tiled dimensions (14x10)
     LAYOUT_DIR.mkdir(parents=True, exist_ok=True)
     MAP_DIR.mkdir(parents=True, exist_ok=True)
-
+    
     width = cols
     height = rows
-    exit_x1 = width // 2 - 1
-    exit_x2 = width // 2
-    exit_y = height - 1
+    exit_xs = [2, 3]
+    exit_y = height - 1   # y = 9
+    spawn_x = 2
+    spawn_y = exit_y - 1  # y = 8
 
     grid = []
     for y in range(height):
         for x in range(width):
             meta_id = PRIMARY_METATILE_OFFSET + hall_grid_secondary[y][x]
-            if y == exit_y and x in (exit_x1, exit_x2):
+            if y == exit_y and x in exit_xs:
                 grid.append(0x3000 | meta_id)
             else:
                 grid.append(coll_grid[y][x] | meta_id)
 
     (LAYOUT_DIR / "map.bin").write_bytes(struct.pack(f"<{width * height}H", *grid))
-    # 0x0001 in gTileset_Building is the solid pitch-black interior void border
     (LAYOUT_DIR / "border.bin").write_bytes(struct.pack("<4H", 0x0001, 0x0001, 0x0001, 0x0001))
 
     layouts_path = Path("data/layouts/layouts.json")
@@ -541,10 +541,10 @@ def build_from_tiled():
         "object_events": [
             {
                 "graphics_id": "OBJ_EVENT_GFX_SCIENTIST_1",
-                "x": exit_x1 - 1,
+                "x": 4,
                 "y": exit_y - 1,
                 "elevation": 3,
-                "movement_type": "MOVEMENT_TYPE_FACE_RIGHT",
+                "movement_type": "MOVEMENT_TYPE_FACE_LEFT",
                 "movement_range_x": 0,
                 "movement_range_y": 0,
                 "trainer_type": "TRAINER_TYPE_NONE",
@@ -555,19 +555,13 @@ def build_from_tiled():
         ],
         "warp_events": [
             {
-                "x": exit_x1,
-                "y": exit_y,
-                "elevation": 0,
-                "dest_map": "MAP_SAFARI_ZONE_SOUTH",
-                "dest_warp_id": "1"
-            },
-            {
-                "x": exit_x2,
+                "x": ex,
                 "y": exit_y,
                 "elevation": 0,
                 "dest_map": "MAP_SAFARI_ZONE_SOUTH",
                 "dest_warp_id": "1"
             }
+            for ex in exit_xs
         ],
         "coord_events": [],
         "bg_events": []
@@ -595,7 +589,7 @@ def build_from_tiled():
     sz_text = sz_scripts_path.read_text()
     sz_text = sz_text.replace(
         "warp(MAP_SLATEPORT_CITY_OCEANIC_MUSEUM_1F, 9, 7)",
-        f"warp(MAP_FOSSIL_MUSEUM, {exit_x1}, {exit_y - 1})"
+        f"warp(MAP_FOSSIL_MUSEUM, {spawn_x}, {spawn_y})"
     )
     sz_scripts_path.write_text(sz_text)
 
