@@ -71,6 +71,16 @@ script Route117_PokemonDayCare_EventScript_CustomDaycareWoman {
     release
     end
 }
+script Route117_PokemonDayCare_EventScript_TestCrate62 {
+    msgbox("Crate test at (6, 2) works!", MSGBOX_SIGN)
+    end
+}
+
+script Route117_PokemonDayCare_EventScript_TestCrate63 {
+    msgbox("Floor test at (6, 3) works!", MSGBOX_SIGN)
+    end
+}
+
 
 raw `
 .include "data/maps/Route117_PokemonDayCare/og_scripts.inc"
