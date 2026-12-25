@@ -1,0 +1,51 @@
+name: Build Fossil Museum Test ROM
+on:
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/${{ github.repository_owner }}/pokeemerald-ci:latest
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      - name: Link Prebuilt Tools
+        run: |
+          mkdir -p tools/poryscript
+          cp -r /opt/poryscript/* tools/poryscript/
+          cd /opt/agbcc && ./install.sh "$GITHUB_WORKSPACE"
+
+      - name: Build Custom Fossil Tileset & Map
+        run: |
+          python3 tools/build_fossil_museum.py
+
+      - name: Compile Poryscript Files
+        run: |
+          find data/maps -name "*.pory" | while read -r file; do
+            ./tools/poryscript/poryscript -i "$file" -o "${file%.pory}.inc" -fc tools/poryscript/font_config.json -cc tools/poryscript/command_config.json
+          done
+
+      - name: Patch Maps (Safari Ponds & Littleroot)
+        run: |
+          python3 tools/patch_safari_ponds.py
+          python3 tools/patch_littleroot.py
+
+      - name: Build ROM
+        run: make -j$(nproc) || make -j1
+
+      - name: Run Headless mGBA Smoke Test
+        env:
+          SDL_AUDIODRIVER: dummy
+        run: |
+          timeout -s TERM 5s xvfb-run -a /usr/games/mgba -s 4 pokeemerald.gba || [ $? -eq 124 ]
+
+      - name: Upload Test ROM
+        uses: actions/upload-artifact@v4
+        with:
+          name: fossil-museum-test-rom
+          path: pokeemerald.gba
