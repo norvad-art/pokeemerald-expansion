@@ -15,6 +15,7 @@ PRIMARY_TILE_OFFSET = 512       # Secondary tiles start at VRAM index 512
 PRIMARY_METATILE_OFFSET = 512   # Secondary metatiles start at ID 0x200 (512)
 MAX_SECONDARY_TILES = 512
 SECONDARY_PAL_START = 6         # Palettes 6..12 available for secondary tilesets
+SECONDARY_PAL_COUNT = 7         # 7 palettes x 15 colors = 105 colors
 
 METATILE_LAYER_TYPE_NORMAL = 0   # Bottom + Middle (player walks over)
 METATILE_LAYER_TYPE_COVERED = 1  # Bottom + Top (Top draws over player)
@@ -160,11 +161,14 @@ def write_jasc_pal(path: Path, colors_rgb):
         lines.append(f"{r} {g} {b}")
     path.write_text("\n".join(lines) + "\n")
 
-def median_cut_15(pixels_rgb):
+def median_cut_n(pixels_rgb, max_colors=15):
     if not pixels_rgb:
         return [(0, 0, 0)]
-    buckets = [list(set(pixels_rgb))]
-    while len(buckets) < 15:
+    unique = list(set(pixels_rgb))
+    if len(unique) <= max_colors:
+        return unique
+    buckets = [unique]
+    while len(buckets) < max_colors:
         buckets.sort(key=len, reverse=True)
         largest = buckets[0]
         if len(largest) <= 1:
@@ -187,6 +191,64 @@ def median_cut_15(pixels_rgb):
             sum(c[2] for c in b) // n,
         ))
     return palette
+
+def build_7_palettes(canvas, hw, hh):
+    """
+    Groups all 8x8 tiles into 7 color-coherent buckets (using each tile's mean RGB),
+    quantizes each bucket into <= 15 GBA colors, and assigns every 8x8 tile to the
+    palette that produces the lowest total RGB reconstruction error.
+    """
+    tile_records = []
+    for ty in range(0, hh, 8):
+        for tx in range(0, hw, 8):
+            opaque = []
+            for py in range(8):
+                for px in range(8):
+                    r, g, b, a = canvas[ty + py][tx + px]
+                    if a > 128:
+                        opaque.append(((r >> 3) << 3, (g >> 3) << 3, (b >> 3) << 3))
+            if opaque:
+                mean_rgb = (
+                    sum(c[0] for c in opaque) // len(opaque),
+                    sum(c[1] for c in opaque) // len(opaque),
+                    sum(c[2] for c in opaque) // len(opaque),
+                )
+                tile_records.append((mean_rgb, opaque))
+
+    if not tile_records:
+        default_pal = [(0, 0, 0)] * 16
+        return [default_pal for _ in range(SECONDARY_PAL_COUNT)]
+
+    # Split tile_records into up to SECONDARY_PAL_COUNT (7) clusters via median cut on mean_rgb
+    clusters = [tile_records]
+    while len(clusters) < SECONDARY_PAL_COUNT:
+        clusters.sort(key=len, reverse=True)
+        largest = clusters[0]
+        if len(largest) <= 1:
+            break
+        rs = [t[0][0] for t in largest]
+        gs = [t[0][1] for t in largest]
+        bs = [t[0][2] for t in largest]
+        ranges = (max(rs) - min(rs), max(gs) - min(gs), max(bs) - min(bs))
+        if max(ranges) == 0:
+            break
+        ch = ranges.index(max(ranges))
+        largest.sort(key=lambda t: t[0][ch])
+        mid = len(largest) // 2
+        clusters = [largest[:mid], largest[mid:]] + clusters[1:]
+
+    palettes = []
+    for cl in clusters:
+        cl_colors = []
+        for _, opaque in cl:
+            cl_colors.extend(opaque)
+        pal15 = median_cut_n(cl_colors, 15)
+        palettes.append([(0, 0, 0)] + pal15)
+
+    while len(palettes) < SECONDARY_PAL_COUNT:
+        palettes.append(palettes[-1])
+
+    return palettes
 
 def get_tiled_16x16_patch(sheet_rgba, sheet_w, sheet_h, sheet_cols, firstgid, raw_gid):
     gid = raw_gid & TILED_FLIP_MASK
@@ -234,7 +296,6 @@ def build_from_tiled():
     tree_data = layers_by_name.get("tree", [0] * (cols * rows))
     coll_data = layers_by_name.get("collision", [0] * (cols * rows))
 
-    # Composite Bottom -> Top -> tree into a full pixel canvas (cols*16 x rows*16)
     hw = cols * 16
     hh = rows * 16
     canvas = [[(0, 0, 0, 0) for _ in range(hw)] for _ in range(hh)]
@@ -255,50 +316,71 @@ def build_from_tiled():
                         if a > 128:
                             canvas[my * 16 + py][mx * 16 + px] = (r, g, b, 255)
 
-    # Quantize all used colors into a 15-color GBA palette (+ index 0 transparent)
-    opaque_colors = []
-    for row in canvas:
-        for r, g, b, a in row:
-            if a > 128:
-                opaque_colors.append(((r >> 3) << 3, (g >> 3) << 3, (b >> 3) << 3))
+    palettes_7 = build_7_palettes(canvas, hw, hh)
 
-    pal15 = median_cut_15(opaque_colors)
-    pal_colors = [(0, 0, 0)] + pal15
+    # Write palettes 00..15 (06..12 hold the 7 custom palettes; others default to 06.pal)
     for p_idx in range(16):
-        write_jasc_pal(PALETTES_DIR / f"{p_idx:02d}.pal", pal_colors)
+        if SECONDARY_PAL_START <= p_idx < SECONDARY_PAL_START + SECONDARY_PAL_COUNT:
+            write_jasc_pal(PALETTES_DIR / f"{p_idx:02d}.pal", palettes_7[p_idx - SECONDARY_PAL_START])
+        else:
+            write_jasc_pal(PALETTES_DIR / f"{p_idx:02d}.pal", palettes_7[0])
 
-    color_cache = {}
-    def nearest_pal_index(r, g, b):
+    # Per-palette nearest-color caches
+    pal_caches = [{} for _ in range(SECONDARY_PAL_COUNT)]
+    def map_color_in_pal(p_slot, r, g, b):
         key = ((r >> 3) << 3, (g >> 3) << 3, (b >> 3) << 3)
-        if key not in color_cache:
+        cache = pal_caches[p_slot]
+        if key not in cache:
+            pal = palettes_7[p_slot]
             best_i = 1
             best_d = 10**9
-            for idx, (pr, pg, pb) in enumerate(pal15, start=1):
+            for idx in range(1, len(pal)):
+                pr, pg, pb = pal[idx]
                 d = (key[0] - pr) ** 2 + (key[1] - pg) ** 2 + (key[2] - pb) ** 2
                 if d < best_d:
                     best_d = d
                     best_i = idx
-            color_cache[key] = best_i
-        return color_cache[key]
+            pr, pg, pb = pal[best_i]
+            err = (key[0] - pr) ** 2 + (key[1] - pg) ** 2 + (key[2] - pb) ** 2
+            cache[key] = (best_i, err)
+        return cache[key]
 
     blank_tile = tuple([0] * 64)
     unique_tiles = [blank_tile]
     tile_lookup = {blank_tile: 0}
 
-    def get_tile_id(tx, ty):
-        pixels = []
-        for py in range(8):
-            for px_i in range(8):
-                r, g, b, a = canvas[ty + py][tx + px_i]
-                pixels.append(nearest_pal_index(r, g, b) if a > 128 else 0)
-        t_tuple = tuple(pixels)
+    def get_tile_and_pal(tx, ty):
+        """Finds the best palette (0..6) for this 8x8 tile and returns (tile_id, gba_pal_num)."""
+        best_slot = 0
+        best_err = 10**12
+        best_pixels = None
+
+        for p_slot in range(SECONDARY_PAL_COUNT):
+            total_err = 0
+            pixels = []
+            for py in range(8):
+                for px_i in range(8):
+                    r, g, b, a = canvas[ty + py][tx + px_i]
+                    if a > 128:
+                        idx, err = map_color_in_pal(p_slot, r, g, b)
+                        total_err += err
+                        pixels.append(idx)
+                    else:
+                        pixels.append(0)
+            if total_err < best_err:
+                best_err = total_err
+                best_slot = p_slot
+                best_pixels = pixels
+                if total_err == 0:
+                    break
+
+        t_tuple = tuple(best_pixels)
         if t_tuple not in tile_lookup:
             if len(unique_tiles) >= MAX_SECONDARY_TILES:
-                return 0
+                return 0, SECONDARY_PAL_START
             tile_lookup[t_tuple] = len(unique_tiles)
             unique_tiles.append(t_tuple)
-        return tile_lookup[t_tuple]
-
+        return tile_lookup[t_tuple], SECONDARY_PAL_START + best_slot
     metatiles = [[0] * 8]
     metatile_attrs = [0x0000]
     metatile_lookup = {tuple([0] * 8): 0}
@@ -309,30 +391,28 @@ def build_from_tiled():
         row_ids = []
         coll_row = []
         for mx in range(cols):
-            tl = get_tile_id(mx * 16, my * 16)
-            tr = get_tile_id(mx * 16 + 8, my * 16)
-            bl = get_tile_id(mx * 16, my * 16 + 8)
-            br = get_tile_id(mx * 16 + 8, my * 16 + 8)
+            tl_id, tl_pal = get_tile_and_pal(mx * 16, my * 16)
+            tr_id, tr_pal = get_tile_and_pal(mx * 16 + 8, my * 16)
+            bl_id, bl_pal = get_tile_and_pal(mx * 16, my * 16 + 8)
+            br_id, br_pal = get_tile_and_pal(mx * 16 + 8, my * 16 + 8)
 
-            pal_bits = SECONDARY_PAL_START << 12
             is_covered = (my < 2) or (has_overlay[my][mx] and (coll_data[my * cols + mx] & TILED_FLIP_MASK) == 0)
 
             if is_covered:
-                # Bottom layer = transparent (0), Top layer = overhead artwork (draws over player)
                 entries = [
                     0, 0, 0, 0,
-                    pal_bits | (PRIMARY_TILE_OFFSET + tl),
-                    pal_bits | (PRIMARY_TILE_OFFSET + tr),
-                    pal_bits | (PRIMARY_TILE_OFFSET + bl),
-                    pal_bits | (PRIMARY_TILE_OFFSET + br),
+                    (tl_pal << 12) | (PRIMARY_TILE_OFFSET + tl_id),
+                    (tr_pal << 12) | (PRIMARY_TILE_OFFSET + tr_id),
+                    (bl_pal << 12) | (PRIMARY_TILE_OFFSET + bl_id),
+                    (br_pal << 12) | (PRIMARY_TILE_OFFSET + br_id),
                 ]
                 layer_type = METATILE_LAYER_TYPE_COVERED
             else:
                 entries = [
-                    pal_bits | (PRIMARY_TILE_OFFSET + tl),
-                    pal_bits | (PRIMARY_TILE_OFFSET + tr),
-                    pal_bits | (PRIMARY_TILE_OFFSET + bl),
-                    pal_bits | (PRIMARY_TILE_OFFSET + br),
+                    (tl_pal << 12) | (PRIMARY_TILE_OFFSET + tl_id),
+                    (tr_pal << 12) | (PRIMARY_TILE_OFFSET + tr_id),
+                    (bl_pal << 12) | (PRIMARY_TILE_OFFSET + bl_id),
+                    (br_pal << 12) | (PRIMARY_TILE_OFFSET + br_id),
                     0, 0, 0, 0,
                 ]
                 layer_type = METATILE_LAYER_TYPE_NORMAL
@@ -357,7 +437,7 @@ def build_from_tiled():
         by = (idx // 16) * 8
         for i, val in enumerate(t_data):
             tiles_2d[by + (i // 8)][bx + (i % 8)] = val
-    write_png_indexed_4bpp(TILESET_DIR / "tiles.png", 128, tile_rows * 8, tiles_2d, pal_colors)
+    write_png_indexed_4bpp(TILESET_DIR / "tiles.png", 128, tile_rows * 8, tiles_2d, palettes_7[0])
 
     with open(TILESET_DIR / "metatiles.bin", "wb") as f:
         for mt in metatiles:
@@ -392,9 +472,9 @@ def build_from_tiled():
     if "gTileset_FossilMuseum" not in headers_text:
         headers_path.write_text(headers_text + c_snippet)
 
-    print(f"Compiled gTileset_FossilMuseum from Tiled JSON: {num_tiles} tiles, {len(metatiles)} metatiles.")
+    print(f"Compiled gTileset_FossilMuseum (7 palettes): {num_tiles} tiles, {len(metatiles)} metatiles.")
 
-     # Build map.bin & border.bin at exact Tiled dimensions (16x12)
+    # Build map.bin & border.bin at exact Tiled dimensions (16x12)
     LAYOUT_DIR.mkdir(parents=True, exist_ok=True)
     MAP_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -407,15 +487,13 @@ def build_from_tiled():
     grid = []
     for y in range(height):
         for x in range(width):
+            meta_id = PRIMARY_METATILE_OFFSET + hall_grid_secondary[y][x]
             if y == exit_y and x in (exit_x1, exit_x2):
-                # Walkable exit warp tiles at bottom center (7, 11) and (8, 11)
-                grid.append(0x3000 | (PRIMARY_METATILE_OFFSET + hall_grid_secondary[y][x]))
+                grid.append(0x3000 | meta_id)
             else:
-                meta_id = PRIMARY_METATILE_OFFSET + hall_grid_secondary[y][x]
                 grid.append(coll_grid[y][x] | meta_id)
 
     (LAYOUT_DIR / "map.bin").write_bytes(struct.pack(f"<{width * height}H", *grid))
-    # Fill 2x2 outer border with your top-left wall metatile so outer void is solid black/wall instead of pink
     border_meta = PRIMARY_METATILE_OFFSET + hall_grid_secondary[0][0]
     (LAYOUT_DIR / "border.bin").write_bytes(struct.pack("<4H", border_meta, border_meta, border_meta, border_meta))
 
@@ -523,4 +601,4 @@ def build_from_tiled():
 
 if __name__ == "__main__":
     build_from_tiled()
-    print("Built FossilMuseum from graphics/fossil_museum.json successfully.")
+    print("Built FossilMuseum with 7 palettes successfully.")
