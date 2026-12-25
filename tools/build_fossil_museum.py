@@ -494,8 +494,8 @@ def build_from_tiled():
                 grid.append(coll_grid[y][x] | meta_id)
 
     (LAYOUT_DIR / "map.bin").write_bytes(struct.pack(f"<{width * height}H", *grid))
-    border_meta = PRIMARY_METATILE_OFFSET + hall_grid_secondary[0][0]
-    (LAYOUT_DIR / "border.bin").write_bytes(struct.pack("<4H", border_meta, border_meta, border_meta, border_meta))
+    # 0x0001 in gTileset_Building is the solid pitch-black interior void border
+    (LAYOUT_DIR / "border.bin").write_bytes(struct.pack("<4H", 0x0001, 0x0001, 0x0001, 0x0001))
 
     layouts_path = Path("data/layouts/layouts.json")
     layouts_data = json.loads(layouts_path.read_text())
