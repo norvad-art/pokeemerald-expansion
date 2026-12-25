@@ -263,7 +263,7 @@ def build_from_tiled():
                 opaque_colors.append(((r >> 3) << 3, (g >> 3) << 3, (b >> 3) << 3))
 
     pal15 = median_cut_15(opaque_colors)
-    pal_colors = [(0, 248, 0)] + pal15
+    pal_colors = [(0, 0, 0)] + pal15
     for p_idx in range(16):
         write_jasc_pal(PALETTES_DIR / f"{p_idx:02d}.pal", pal_colors)
 
@@ -394,29 +394,30 @@ def build_from_tiled():
 
     print(f"Compiled gTileset_FossilMuseum from Tiled JSON: {num_tiles} tiles, {len(metatiles)} metatiles.")
 
-    # Build map.bin & border.bin (add 1 bottom row with primary exit mat at x=7,8)
+     # Build map.bin & border.bin at exact Tiled dimensions (16x12)
     LAYOUT_DIR.mkdir(parents=True, exist_ok=True)
     MAP_DIR.mkdir(parents=True, exist_ok=True)
 
     width = cols
-    height = rows + 1
+    height = rows
     exit_x1 = width // 2 - 1
     exit_x2 = width // 2
+    exit_y = height - 1
 
     grid = []
     for y in range(height):
         for x in range(width):
-            if y < rows:
+            if y == exit_y and x in (exit_x1, exit_x2):
+                # Walkable exit warp tiles at bottom center (7, 11) and (8, 11)
+                grid.append(0x3000 | (PRIMARY_METATILE_OFFSET + hall_grid_secondary[y][x]))
+            else:
                 meta_id = PRIMARY_METATILE_OFFSET + hall_grid_secondary[y][x]
                 grid.append(coll_grid[y][x] | meta_id)
-            else:
-                if x in (exit_x1, exit_x2):
-                    grid.append(0x3000 | 0x007)
-                else:
-                    grid.append(0x0400 | 0x001)
 
     (LAYOUT_DIR / "map.bin").write_bytes(struct.pack(f"<{width * height}H", *grid))
-    (LAYOUT_DIR / "border.bin").write_bytes(struct.pack("<4H", 0x0000, 0x0000, 0x0000, 0x0000))
+    # Fill 2x2 outer border with your top-left wall metatile so outer void is solid black/wall instead of pink
+    border_meta = PRIMARY_METATILE_OFFSET + hall_grid_secondary[0][0]
+    (LAYOUT_DIR / "border.bin").write_bytes(struct.pack("<4H", border_meta, border_meta, border_meta, border_meta))
 
     layouts_path = Path("data/layouts/layouts.json")
     layouts_data = json.loads(layouts_path.read_text())
@@ -463,7 +464,7 @@ def build_from_tiled():
             {
                 "graphics_id": "OBJ_EVENT_GFX_SCIENTIST_1",
                 "x": exit_x1 - 1,
-                "y": height - 2,
+                "y": exit_y - 1,
                 "elevation": 3,
                 "movement_type": "MOVEMENT_TYPE_FACE_RIGHT",
                 "movement_range_x": 0,
@@ -477,14 +478,14 @@ def build_from_tiled():
         "warp_events": [
             {
                 "x": exit_x1,
-                "y": height - 1,
+                "y": exit_y,
                 "elevation": 0,
                 "dest_map": "MAP_SAFARI_ZONE_SOUTH",
                 "dest_warp_id": "1"
             },
             {
                 "x": exit_x2,
-                "y": height - 1,
+                "y": exit_y,
                 "elevation": 0,
                 "dest_map": "MAP_SAFARI_ZONE_SOUTH",
                 "dest_warp_id": "1"
@@ -516,7 +517,7 @@ def build_from_tiled():
     sz_text = sz_scripts_path.read_text()
     sz_text = sz_text.replace(
         "warp(MAP_SLATEPORT_CITY_OCEANIC_MUSEUM_1F, 9, 7)",
-        f"warp(MAP_FOSSIL_MUSEUM, {exit_x1}, {height - 2})"
+        f"warp(MAP_FOSSIL_MUSEUM, {exit_x1}, {exit_y - 1})"
     )
     sz_scripts_path.write_text(sz_text)
 
