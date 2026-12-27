@@ -648,7 +648,7 @@ gSpecials::
 	def_special PreviewBreedingPairEgg
 	def_special ConsumeBreedingPairForEgg
 	def_special GetIncubatorEggCount
-	def_special BufferIncubatorEggSummaries
+	def_special BufferIncubatorEggSlot
 	def_special DepositPartyEggToIncubator
 	def_special WithdrawIncubatorEggToParty
 
