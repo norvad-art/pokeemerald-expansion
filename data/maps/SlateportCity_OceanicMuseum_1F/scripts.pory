@@ -20,7 +20,7 @@ script SlateportCity_OceanicMuseum_1F_EventScript_EntranceAttendant {
         release
         end
     }
-    msgbox("Welcome to the 17-TYPE GALLERY!\nFilled Wings: {STR_VAR_1} / 17\lMissing: {STR_VAR_2}\pUse the DONATION BOX beside me to\ndonate regular POKéMON from your PC\l(¥5,000 per new Type Wing)!\pTip: Mark a POKéMON in the PC,\ngive it a held item, or put it in\lBOX 14 to keep it safe.", MSGBOX_DEFAULT)
+    msgbox("Welcome to the 17-TYPE GALLERY!\nFilled Wings: {STR_VAR_1}/17\pMissing Types:\n{STR_VAR_2}\pUse the DONATION BOX beside me to\ndonate for Type Wings (¥5,000)\lor Field Release duplicates (¥500)!\pTip: Mark a POKéMON in the PC,\ngive it a held item, or put it in\lBOX 14 to keep it safe.", MSGBOX_DEFAULT)
     release
     end
 }
@@ -28,35 +28,50 @@ script SlateportCity_OceanicMuseum_1F_EventScript_EntranceAttendant {
 script SlateportCity_OceanicMuseum_1F_EventScript_DonationBox {
     lock
     special(Museum_BufferTypeWingStatus)
-    msgbox("17-TYPE WING DONATION BOX\nFilled Wings: {STR_VAR_1}/17\pMissing: {STR_VAR_2}\pOpen PC BOXES to donate regular\nPOKéMON? (Press SELECT for multi-select)", MSGBOX_YESNO)
-    if (var(VAR_RESULT) != YES) {
-        release
-        end
-    }
-    special(ChooseBoxMonsForDonation)
-    waitstate
-    special(Museum_DonateBoxTypeWing)
+    msgbox("MUSEUM PC TERMINAL\nFilled Wings: {STR_VAR_1}/17\pMissing Types:\n{STR_VAR_2}\pSelect an option:\n(Press SELECT in PC for multi-select)", MSGBOX_DEFAULT)
+    dynmultichoice(0, 0, FALSE, 3, 0, DYN_MULTICHOICE_CB_NONE, "Type Wing Donation (¥5,000)", "Field Release (¥500 each)", "Cancel")
     switch (var(VAR_RESULT)) {
+        case 0:
+            special(ChooseBoxMonsForDonation)
+            waitstate
+            special(Museum_DonateBoxTypeWing)
+            switch (var(VAR_RESULT)) {
+                case 1:
+                    playfanfare(MUS_OBTAIN_ITEM)
+                    msgbox("Donated {STR_VAR_1} POKéMON to the\nTYPE WING GALLERY!\pReceived ¥{STR_VAR_2} in research\nprize money!", MSGBOX_DEFAULT)
+                    waitfanfare
+                case 9:
+                    playfanfare(MUS_OBTAIN_ITEM)
+                    msgbox("Donated {STR_VAR_1} POKéMON and received\n¥{STR_VAR_2} in research prize money!\p(Already-filled types, protected, or\nspecial POKéMON were kept safe.)", MSGBOX_DEFAULT)
+                    waitfanfare
+                case 7:
+                    msgbox("None of the selected POKéMON could\nbe donated.\p(Each Wing accepts 1 POKéMON per\nmissing type; protected/special\lPOKéMON are kept safe.)", MSGBOX_DEFAULT)
+                case 8:
+                    msgbox("BOX 14 is protected for your\nLiving Dex and cannot be donated!", MSGBOX_DEFAULT)
+            }
         case 1:
-            playfanfare(MUS_OBTAIN_ITEM)
-            msgbox("Donated {STR_VAR_1} POKéMON to the\nTYPE WING GALLERY!\pReceived ¥{STR_VAR_2} in research\nprize money!", MSGBOX_DEFAULT)
-            waitfanfare
-        case 9:
-            playfanfare(MUS_OBTAIN_ITEM)
-            msgbox("Donated {STR_VAR_1} POKéMON and received\n¥{STR_VAR_2} in research prize money!\p(Protected, Egg, or special POKéMON\nin your selection were skipped.)", MSGBOX_DEFAULT)
-            waitfanfare
-        case 2:
-            msgbox("Donated {STR_VAR_1} POKéMON to the\nTYPE WING GALLERY!\p(Those Type Wings were already\nfilled, so no new prize was awarded.)", MSGBOX_DEFAULT)
-        case 10:
-            msgbox("Donated {STR_VAR_1} POKéMON!\p(Already-filled types awarded no prize;\nprotected/special POKéMON were skipped.)", MSGBOX_DEFAULT)
-        case 7:
-            msgbox("None of the selected POKéMON could\nbe donated.\p(Eggs, Legendaries, Starters, Fossils,\nheld items, and marked POKéMON are safe.)", MSGBOX_DEFAULT)
-        case 8:
-            msgbox("BOX 14 is protected for your\nLiving Dex and cannot be donated!", MSGBOX_DEFAULT)
+            special(ChooseBoxMonsForDonation)
+            waitstate
+            special(Museum_FieldReleaseBoxMons)
+            switch (var(VAR_RESULT)) {
+                case 1:
+                    playfanfare(MUS_OBTAIN_ITEM)
+                    msgbox("Released {STR_VAR_1} POKéMON into the\nSAFARI reserve!\pReceived ¥{STR_VAR_2} in field\nresearch stipends!", MSGBOX_DEFAULT)
+                    waitfanfare
+                case 9:
+                    playfanfare(MUS_OBTAIN_ITEM)
+                    msgbox("Released {STR_VAR_1} POKéMON and received\n¥{STR_VAR_2} in research stipends!\p(Protected, Egg, or special POKéMON\nin your selection were kept safe.)", MSGBOX_DEFAULT)
+                    waitfanfare
+                case 7:
+                    msgbox("None of the selected POKéMON could\nbe released.\p(Eggs, Legendaries, Starters, Fossils,\nheld items, and marked POKéMON are safe.)", MSGBOX_DEFAULT)
+                case 8:
+                    msgbox("BOX 14 is protected for your\nLiving Dex and cannot be released!", MSGBOX_DEFAULT)
+            }
     }
     release
     end
 }
+
 
 raw `
 .include "data/maps/SlateportCity_OceanicMuseum_1F/og_scripts.inc"
