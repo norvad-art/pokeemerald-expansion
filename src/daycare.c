@@ -1148,6 +1148,26 @@ static bool32 TryToHatchEgg(struct DayCare *daycare)
     u32 eggCycles;
     u8 toSub = GetEggCyclesToSubtract();
 
+    // Background incubation for Eggs stored in the Daycare Incubator (ticks down to 1 cycle)
+    for (u32 slot = 0; slot < 4; slot++)
+    {
+        struct BoxPokemon *incMon = &gSaveBlock1Ptr->incubatorEggs[slot];
+        if (GetBoxMonData(incMon, MON_DATA_SPECIES) != SPECIES_NONE
+            && GetBoxMonData(incMon, MON_DATA_IS_EGG)
+            && !GetBoxMonData(incMon, MON_DATA_SANITY_IS_BAD_EGG))
+        {
+            eggCycles = GetBoxMonData(incMon, MON_DATA_FRIENDSHIP);
+            if (eggCycles > 1)
+            {
+                if (eggCycles > toSub)
+                    eggCycles -= toSub;
+                else
+                    eggCycles = 1;
+                SetBoxMonData(incMon, MON_DATA_FRIENDSHIP, &eggCycles);
+            }
+        }
+    }
+
     for (u32 i = 0; i < gPartiesCount[B_TRAINER_PLAYER]; i++)
     {
         if (!GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_IS_EGG))
