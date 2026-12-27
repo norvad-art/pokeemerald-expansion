@@ -6,8 +6,6 @@ from PIL import Image
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TILESETS_DIR = REPO_ROOT / "data" / "tilesets"
-HEADERS_FILE = TILESETS_DIR / "headers.inc"
-GRAPHICS_FILE = TILESETS_DIR / "graphics.h"
 LAYOUTS_FILE = REPO_ROOT / "data" / "layouts" / "layouts.json"
 OUTPUT_DIR = REPO_ROOT / "exported_frlg_indoor_tilesets"
 
@@ -44,7 +42,7 @@ def load_palettes(tileset_dir: Path):
     return [parse_jasc_pal(pal_dir / f"{idx:02d}.pal") for idx in range(TOTAL_PALS)]
 
 
-def load_8x8_tiles(tileset_dir: Path):
+def load_8x8_tiles(tileset_dir: Path, ref_palette=None):
     """Load tiles.png preserving exact 4bpp palette indices (0-15)."""
     png_path = tileset_dir / "tiles.png"
     if not png_path.exists():
@@ -54,8 +52,12 @@ def load_8x8_tiles(tileset_dir: Path):
 
     if img.mode == "P":
         raw_pixels = list(img.getdata())
+    elif img.mode in ("RGB", "RGBA") and ref_palette:
+        # Match RGB pixels back to 00.pal indices
+        rgb_to_idx = {(c[0], c[1], c[2]): idx for idx, c in enumerate(ref_palette)}
+        rgb_img = img.convert("RGB")
+        raw_pixels = [rgb_to_idx.get(px, 0) for px in rgb_img.getdata()]
     else:
-        # Grayscale PNGs in decomp store indices as 0..15 or 0..255 (steps of 17)
         gray = img.convert("L")
         data = list(gray.getdata())
         max_val = max(data) if data else 0
@@ -96,13 +98,10 @@ def symbol_to_folder(symbol: str, is_secondary: bool) -> Path | None:
     if not base.is_dir():
         return None
 
-    # Strip "gTileset_" prefix -> e.g. "Building_Frlg" -> "building_frlg"
     raw = re.sub(r"^gTileset_", "", symbol)
-    # Convert CamelCase + underscores to clean snake_case
     snake = re.sub(r"(?<!^)(?=[A-Z])", "_", raw).lower()
     snake = re.sub(r"_+", "_", snake).strip("_")
 
-    # Try exact match first, then without "_frlg", then reversed ("frlg_building")
     candidates = [snake]
     if snake.endswith("_frlg"):
         base_name = snake[:-5]
@@ -113,17 +112,14 @@ def symbol_to_folder(symbol: str, is_secondary: bool) -> Path | None:
         if folder.is_dir() and (folder / "metatiles.bin").exists():
             return folder
 
-    # Last-resort fuzzy scan of all subfolders in primary/secondary
     norm_target = snake.replace("_", "")
     for folder in base.iterdir():
         if folder.is_dir() and folder.name.replace("_", "") == norm_target:
             return folder
 
-    # Search inside .h / .inc files for the symbol name if folder naming is unusual
     for src_file in TILESETS_DIR.glob("*.[hi]*"):
         text = src_file.read_text(encoding="utf-8", errors="ignore")
         if symbol in text:
-            # Look nearby for a path like data/tilesets/primary/<folder>/
             idx = text.find(symbol)
             snippet = text[max(0, idx - 300) : idx + 600]
             m = re.search(rf"data/tilesets/{sub}/([^/\"']+)/", snippet)
@@ -134,7 +130,7 @@ def symbol_to_folder(symbol: str, is_secondary: bool) -> Path | None:
 
 
 def get_frlg_indoor_pairs():
-    """Find gTileset_Building_Frlg and all secondary tilesets paired with it in layouts.json."""
+    """Find the FRLG indoor primary and all secondary tilesets paired with it in layouts.json."""
     primary_symbol = "gTileset_Building_Frlg"
     secondary_symbols = set()
 
@@ -143,10 +139,7 @@ def get_frlg_indoor_pairs():
         for layout in data.get("layouts", []):
             prim = layout.get("primary_tileset", "")
             sec = layout.get("secondary_tileset", "")
-            # Match FRLG indoor primary (gTileset_Building_Frlg or layout_version == "frlg" with Building)
-            if prim == primary_symbol or (
-                layout.get("layout_version") == "frlg" and "building" in prim.lower()
-            ):
+            if "building" in prim.lower() and "frlg" in prim.lower():
                 primary_symbol = prim
                 if sec and sec != "NULL":
                     secondary_symbols.add(sec)
@@ -154,13 +147,29 @@ def get_frlg_indoor_pairs():
     return primary_symbol, sorted(secondary_symbols)
 
 
+def detect_metatile_stride(target_dir: Path, raw_bytes: bytes) -> int:
+    """Detect whether metatiles.bin uses 2 layers (16 bytes) or 3 layers (24 bytes)."""
+    attr_bin = target_dir / "metatile_attributes.bin"
+    if attr_bin.exists():
+        attr_size = attr_bin.stat().st_size
+        # FRLG uses 4 bytes per metatile attribute; Emerald uses 2 bytes
+        for bytes_per_attr in (4, 2):
+            if attr_size > 0 and attr_size % bytes_per_attr == 0:
+                count = attr_size // bytes_per_attr
+                if count * 16 == len(raw_bytes):
+                    return 16
+                if count * 24 == len(raw_bytes):
+                    return 24
+    return 16
+
+
 def render_tileset_sheet(primary_dir: Path, secondary_dir: Path | None, out_path: Path):
-    prim_tiles = load_8x8_tiles(primary_dir)
     prim_pals = load_palettes(primary_dir)
+    prim_tiles = load_8x8_tiles(primary_dir, prim_pals[0])
 
     if secondary_dir:
-        sec_tiles = load_8x8_tiles(secondary_dir)
         sec_pals = load_palettes(secondary_dir)
+        sec_tiles = load_8x8_tiles(secondary_dir, sec_pals[NUM_PALS_IN_PRIMARY_FRLG])
         combined_pals = (
             prim_pals[:NUM_PALS_IN_PRIMARY_FRLG] + sec_pals[NUM_PALS_IN_PRIMARY_FRLG:]
         )
@@ -180,7 +189,9 @@ def render_tileset_sheet(primary_dir: Path, secondary_dir: Path | None, out_path
         return
 
     raw = metatiles_bin.read_bytes()
-    num_metatiles = len(raw) // 16
+    stride = detect_metatile_stride(target_dir, raw)
+    num_layers = stride // 8
+    num_metatiles = len(raw) // stride
     if num_metatiles == 0:
         return
 
@@ -189,10 +200,10 @@ def render_tileset_sheet(primary_dir: Path, secondary_dir: Path | None, out_path
     quad_offsets = [(0, 0), (8, 0), (0, 8), (8, 8)]
 
     for m_idx in range(num_metatiles):
-        entries = struct.unpack_from("<8H", raw, m_idx * 16)
+        entries = struct.unpack_from(f"<{num_layers * 4}H", raw, m_idx * stride)
         meta_img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
 
-        for layer in range(2):
+        for layer in range(num_layers):
             for q in range(4):
                 val = entries[layer * 4 + q]
                 tile_id = val & 0x03FF
@@ -212,7 +223,7 @@ def render_tileset_sheet(primary_dir: Path, secondary_dir: Path | None, out_path
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(out_path)
-    print(f"Exported: {out_path.name} ({num_metatiles} metatiles)")
+    print(f"Exported: {out_path.name} ({num_metatiles} metatiles, {num_layers} layers)")
 
 
 def main():
