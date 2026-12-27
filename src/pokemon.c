@@ -4125,7 +4125,7 @@ bool32 DoesMonMeetAdditionalConditions(struct Pokemon *mon, const struct Evoluti
                 currentCondition = TRUE;
             break;
         case IF_MIN_FRIENDSHIP:
-            if (friendship >= params[i].arg1)
+            if (friendship >= params[i].arg1 || gSpecialVar_ItemId == ITEM_RARE_CANDY)
                 currentCondition = TRUE;
             break;
         case IF_ATK_GT_DEF:
@@ -4434,7 +4434,7 @@ enum Species GetEvolutionTargetSpecies(struct Pokemon *mon, enum EvolutionMode m
             switch (evolutions[i].method)
             {
             case EVO_LEVEL:
-                if (evolutions[i].param <= level)
+                if (evolutions[i].param <= level || gSpecialVar_ItemId == ITEM_RARE_CANDY)
                     conditionsMet = TRUE;
                 break;
             case EVO_LEVEL_BATTLE_ONLY:
