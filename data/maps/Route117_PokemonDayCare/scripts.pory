@@ -71,16 +71,72 @@ script Route117_PokemonDayCare_EventScript_CustomDaycareWoman {
     release
     end
 }
+
 script Route117_PokemonDayCare_EventScript_TestCrate62 {
     msgbox("Crate test at (6, 2) works!", MSGBOX_SIGN)
     end
 }
 
-script Route117_PokemonDayCare_EventScript_TestCrate52 {
-    msgbox("Floor test at (5, 2) works!", MSGBOX_SIGN)
+script Route117_PokemonDayCare_EventScript_EggIncubator {
+    lock
+    special(GetIncubatorEggCount)
+    buffernumberstring(STR_VAR_1, VAR_RESULT)
+    message("EGG INCUBATOR ({STR_VAR_1}/4 slots used)\nIncubates Eggs while you explore!")
+    waitmessage
+    dynmultichoice(0, 0, FALSE, 4, 0, DYN_MULTICHOICE_CB_NONE, "Deposit Egg", "Check / Withdraw", "Cancel")
+    switch (var(VAR_RESULT)) {
+        case 0:
+            msgbox("Select a POKEMON EGG from your party.", MSGBOX_DEFAULT)
+            fadescreen(FADE_TO_BLACK)
+            special(ChoosePartyMon)
+            if (var(VAR_0x8004) >= 6) {
+                release
+                end
+            }
+            special(DepositPartyEggToIncubator)
+            switch (var(VAR_RESULT)) {
+                case 0:
+                    playse(SE_BALL_OPEN)
+                    msgbox("Placed the {STR_VAR_1} EGG into\nthe incubator!", MSGBOX_DEFAULT)
+                case 1:
+                    msgbox("That is not a POKEMON EGG!", MSGBOX_DEFAULT)
+                case 2:
+                    msgbox("The Egg Incubator is full (4/4)!", MSGBOX_DEFAULT)
+                case 3:
+                    msgbox("You must keep at least one healthy\nPOKEMON in your party!", MSGBOX_DEFAULT)
+            }
+        case 1:
+            special(GetIncubatorEggCount)
+            if (var(VAR_RESULT) == 0) {
+                msgbox("The Egg Incubator is currently empty.", MSGBOX_DEFAULT)
+                release
+                end
+            }
+            special(BufferIncubatorEggSummaries)
+            message("Select a slot to withdraw:")
+            waitmessage
+            dynmultichoice(0, 0, FALSE, 5, 0, DYN_MULTICHOICE_CB_NONE, "{STR_VAR_1}", "{STR_VAR_2}", "{STR_VAR_3}", "{STR_VAR_4}", "Cancel")
+            if (var(VAR_RESULT) >= 4) {
+                release
+                end
+            }
+            copyvar(VAR_0x8004, VAR_RESULT)
+            special(WithdrawIncubatorEggToParty)
+            switch (var(VAR_RESULT)) {
+                case 0:
+                    playfanfare(MUS_OBTAIN_ITEM)
+                    message("{PLAYER} withdrew the {STR_VAR_1} EGG!")
+                    waitfanfare
+                    msgbox("If it says READY, it will hatch\nafter just a few more steps!", MSGBOX_DEFAULT)
+                case 1:
+                    msgbox("That incubator slot is empty!", MSGBOX_DEFAULT)
+                case 2:
+                    msgbox("Your party is full (6/6)! Make room\nbefore withdrawing an Egg.", MSGBOX_DEFAULT)
+            }
+    }
+    release
     end
 }
-
 
 raw `
 .include "data/maps/Route117_PokemonDayCare/og_scripts.inc"
