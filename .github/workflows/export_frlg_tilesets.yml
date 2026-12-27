@@ -1,4 +1,4 @@
-name: Export FRLG Indoor Tilesets (PNG)
+name: Export All FRLG Tilesets (PNG)
 
 on:
   workflow_dispatch:
@@ -21,12 +21,12 @@ jobs:
       - name: Install Pillow
         run: python -m pip install --upgrade pip pillow
 
-      - name: Run FRLG Indoor Tileset Exporter
-        run: python tools/export_frlg_indoor_tilesets.py
+      - name: Run All FRLG Tileset Exporter
+        run: python tools/export_all_frlg_tilesets.py
 
-      - name: Upload Exported PNG Tilesets
+      - name: Upload Exported FRLG PNG Tilesets
         uses: actions/upload-artifact@v4
         with:
-          name: frlg-indoor-tilesets-png
-          path: exported_frlg_indoor_tilesets/*.png
+          name: all-frlg-tilesets-png
+          path: exported_frlg_tilesets/*.png
           if-no-files-found: error
