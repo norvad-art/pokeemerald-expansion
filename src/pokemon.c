@@ -4399,6 +4399,68 @@ bool32 DoesMonMeetAdditionalConditions(struct Pokemon *mon, const struct Evoluti
     return TRUE;
 }
 
+static enum Species GetCustomSafariStoneOrCandyEvolution(enum Species species, enum EvolutionMode mode, enum Item evolutionItem)
+{
+    if (mode == EVO_MODE_NORMAL && gSpecialVar_ItemId == ITEM_RARE_CANDY)
+    {
+        switch (species)
+        {
+        case SPECIES_KADABRA:  return SPECIES_ALAKAZAM;
+        case SPECIES_MACHOKE:  return SPECIES_MACHAMP;
+        case SPECIES_GRAVELER: return SPECIES_GOLEM;
+        case SPECIES_HAUNTER:  return SPECIES_GENGAR;
+        default: break;
+        }
+    }
+    else if (mode == EVO_MODE_ITEM_USE || mode == EVO_MODE_ITEM_CHECK)
+    {
+        switch (species)
+        {
+        case SPECIES_EEVEE:
+            if (evolutionItem == ITEM_SUN_STONE)  return SPECIES_ESPEON;
+            if (evolutionItem == ITEM_MOON_STONE) return SPECIES_UMBREON;
+            break;
+        case SPECIES_TYROGUE:
+            if (evolutionItem == ITEM_FIRE_STONE)    return SPECIES_HITMONLEE;
+            if (evolutionItem == ITEM_WATER_STONE)   return SPECIES_HITMONCHAN;
+            if (evolutionItem == ITEM_THUNDER_STONE) return SPECIES_HITMONTOP;
+            break;
+        case SPECIES_WURMPLE:
+            if (evolutionItem == ITEM_SUN_STONE)  return SPECIES_SILCOON;
+            if (evolutionItem == ITEM_MOON_STONE) return SPECIES_CASCOON;
+            break;
+        case SPECIES_POLIWHIRL:
+            if (evolutionItem == ITEM_SUN_STONE)   return SPECIES_POLITOED;
+            break;
+        case SPECIES_SLOWPOKE:
+            if (evolutionItem == ITEM_WATER_STONE) return SPECIES_SLOWKING;
+            break;
+        case SPECIES_ONIX:
+            if (evolutionItem == ITEM_MOON_STONE)  return SPECIES_STEELIX;
+            break;
+        case SPECIES_SCYTHER:
+            if (evolutionItem == ITEM_MOON_STONE)  return SPECIES_SCIZOR;
+            break;
+        case SPECIES_SEADRA:
+            if (evolutionItem == ITEM_FIRE_STONE)  return SPECIES_KINGDRA;
+            break;
+        case SPECIES_PORYGON:
+            if (evolutionItem == ITEM_THUNDER_STONE) return SPECIES_PORYGON2;
+            break;
+        case SPECIES_CLAMPERL:
+            if (evolutionItem == ITEM_WATER_STONE) return SPECIES_HUNTAIL;
+            if (evolutionItem == ITEM_MOON_STONE)  return SPECIES_GOREBYSS;
+            break;
+        case SPECIES_FEEBAS:
+            if (evolutionItem == ITEM_WATER_STONE) return SPECIES_MILOTIC;
+            break;
+        default:
+            break;
+        }
+    }
+    return SPECIES_NONE;
+}
+
 enum Species GetEvolutionTargetSpecies(struct Pokemon *mon, enum EvolutionMode mode, enum Item evolutionItem, struct Pokemon *tradePartner, bool32 *canStopEvo, enum EvoState evoState)
 {
     int i;
@@ -4419,6 +4481,14 @@ enum Species GetEvolutionTargetSpecies(struct Pokemon *mon, enum EvolutionMode m
         && mode != EVO_MODE_ITEM_CHECK
         && (P_KADABRA_EVERSTONE < GEN_4 || species != SPECIES_KADABRA))
         return SPECIES_NONE;
+
+    targetSpecies = GetCustomSafariStoneOrCandyEvolution(species, mode, evolutionItem);
+    if (targetSpecies != SPECIES_NONE)
+    {
+        if (canStopEvo != NULL && (mode == EVO_MODE_ITEM_USE || mode == EVO_MODE_ITEM_CHECK))
+            *canStopEvo = FALSE;
+        return targetSpecies;
+    }
 
     switch (mode)
     {
