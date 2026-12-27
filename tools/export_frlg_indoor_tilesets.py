@@ -89,51 +89,65 @@ def render_8x8_tile(tile_pixels, palette, xflip=False, yflip=False):
     return out
 
 
-def map_symbols_to_folders():
-    """
-    Map gTileset_* symbols -> actual folder paths using headers.inc and graphics.h.
-    Returns dict: { "gTileset_Name": Path("data/tilesets/...") }
-    """
-    gfx_var_to_folder = {}
-    if GRAPHICS_FILE.exists():
-        gfx_text = GRAPHICS_FILE.read_text(encoding="utf-8", errors="ignore")
-        # Match: const u32 gTilesetTiles_PokemonMansion[] = INCBIN_U32("data/tilesets/secondary/pokemon_mansion/tiles.4bpp...
-        for m in re.finditer(
-            r"(gTilesetTiles_\w+)\s*\[\]\s*=\s*INCBIN_\w+\(\"(data/tilesets/(?:primary|secondary)/[^/\"]+)/tiles\.",
-            gfx_text,
-        ):
-            gfx_var_to_folder[m.group(1)] = REPO_ROOT / m.group(2)
+def symbol_to_folder(symbol: str, is_secondary: bool) -> Path | None:
+    """Resolve a gTileset_* symbol directly to its folder on disk."""
+    sub = "secondary" if is_secondary else "primary"
+    base = TILESETS_DIR / sub
+    if not base.is_dir():
+        return None
 
-    symbol_to_folder = {}
-    if HEADERS_FILE.exists():
-        hdr_text = HEADERS_FILE.read_text(encoding="utf-8", errors="ignore")
-        # Split by label definitions (handles optional leading whitespace)
-        entries = re.finditer(
-            r"(gTileset_\w+)::\s*(.*?)(?=\ngTileset_|\Z)", hdr_text, re.DOTALL
-        )
-        for m in entries:
-            symbol = m.group(1)
-            body = m.group(2)
-            tiles_m = re.search(r"\.tiles\s*=\s*(gTilesetTiles_\w+)", body)
-            if tiles_m and tiles_m.group(1) in gfx_var_to_folder:
-                symbol_to_folder[symbol] = gfx_var_to_folder[tiles_m.group(1)]
+    # Strip "gTileset_" prefix -> e.g. "Building_Frlg" -> "building_frlg"
+    raw = re.sub(r"^gTileset_", "", symbol)
+    # Convert CamelCase + underscores to clean snake_case
+    snake = re.sub(r"(?<!^)(?=[A-Z])", "_", raw).lower()
+    snake = re.sub(r"_+", "_", snake).strip("_")
 
-    return symbol_to_folder
+    # Try exact match first, then without "_frlg", then reversed ("frlg_building")
+    candidates = [snake]
+    if snake.endswith("_frlg"):
+        base_name = snake[:-5]
+        candidates.extend([f"frlg_{base_name}", base_name])
+
+    for name in candidates:
+        folder = base / name
+        if folder.is_dir() and (folder / "metatiles.bin").exists():
+            return folder
+
+    # Last-resort fuzzy scan of all subfolders in primary/secondary
+    norm_target = snake.replace("_", "")
+    for folder in base.iterdir():
+        if folder.is_dir() and folder.name.replace("_", "") == norm_target:
+            return folder
+
+    # Search inside .h / .inc files for the symbol name if folder naming is unusual
+    for src_file in TILESETS_DIR.glob("*.[hi]*"):
+        text = src_file.read_text(encoding="utf-8", errors="ignore")
+        if symbol in text:
+            # Look nearby for a path like data/tilesets/primary/<folder>/
+            idx = text.find(symbol)
+            snippet = text[max(0, idx - 300) : idx + 600]
+            m = re.search(rf"data/tilesets/{sub}/([^/\"']+)/", snippet)
+            if m and (base / m.group(1)).is_dir():
+                return base / m.group(1)
+
+    return None
 
 
 def get_frlg_indoor_pairs():
-    """
-    Use data/layouts/layouts.json to find every secondary tileset paired with
-    gTileset_Building_Frlg (guaranteed FRLG + indoor).
-    """
+    """Find gTileset_Building_Frlg and all secondary tilesets paired with it in layouts.json."""
     primary_symbol = "gTileset_Building_Frlg"
     secondary_symbols = set()
 
     if LAYOUTS_FILE.exists():
         data = json.loads(LAYOUTS_FILE.read_text(encoding="utf-8"))
         for layout in data.get("layouts", []):
-            if layout.get("primary_tileset") == primary_symbol:
-                sec = layout.get("secondary_tileset")
+            prim = layout.get("primary_tileset", "")
+            sec = layout.get("secondary_tileset", "")
+            # Match FRLG indoor primary (gTileset_Building_Frlg or layout_version == "frlg" with Building)
+            if prim == primary_symbol or (
+                layout.get("layout_version") == "frlg" and "building" in prim.lower()
+            ):
+                primary_symbol = prim
                 if sec and sec != "NULL":
                     secondary_symbols.add(sec)
 
@@ -202,14 +216,14 @@ def render_tileset_sheet(primary_dir: Path, secondary_dir: Path | None, out_path
 
 
 def main():
-    symbol_map = map_symbols_to_folders()
     prim_sym, sec_syms = get_frlg_indoor_pairs()
+    prim_dir = symbol_to_folder(prim_sym, is_secondary=False)
 
-    prim_dir = symbol_map.get(prim_sym)
     if not prim_dir or not prim_dir.is_dir():
+        available = [p.name for p in (TILESETS_DIR / "primary").iterdir() if p.is_dir()]
         raise FileNotFoundError(
-            f"Could not resolve primary tileset folder for {prim_sym}. "
-            f"Found symbols: {len(symbol_map)}"
+            f"Could not resolve primary folder for {prim_sym}. "
+            f"Available primary folders: {available}"
         )
 
     # 1. Export FRLG indoor primary (gTileset_Building_Frlg)
@@ -217,7 +231,7 @@ def main():
 
     # 2. Export every FRLG indoor secondary paired with gTileset_Building_Frlg
     for sec_sym in sec_syms:
-        sec_dir = symbol_map.get(sec_sym)
+        sec_dir = symbol_to_folder(sec_sym, is_secondary=True)
         if sec_dir and sec_dir.is_dir():
             render_tileset_sheet(
                 prim_dir, sec_dir, OUTPUT_DIR / f"secondary_{sec_dir.name}.png"
