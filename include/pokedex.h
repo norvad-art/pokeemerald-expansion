@@ -30,6 +30,7 @@ bool32 ShouldSkipPokedexListEntry(enum NationalDexOrder dexNum);
 
 void Museum_DonatePartyTypeWing(void);
 void Museum_DonateBoxTypeWing(void);
+void Museum_FieldReleaseBoxMons(void);
 void Museum_BufferTypeWingStatus(void);
 void Museum_DonatePartyFossilQuest(void);
 void Museum_DonateBoxFossilQuest(void);
