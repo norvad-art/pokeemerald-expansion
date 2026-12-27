@@ -112,10 +112,22 @@ script Route117_PokemonDayCare_EventScript_EggIncubator {
                 release
                 end
             }
-            special(BufferIncubatorEggSummaries)
+            setvar(VAR_0x8004, 0)
+            special(BufferIncubatorEggSlot)
+            dynmultipush("{STR_VAR_1}", 0)
+            setvar(VAR_0x8004, 1)
+            special(BufferIncubatorEggSlot)
+            dynmultipush("{STR_VAR_1}", 1)
+            setvar(VAR_0x8004, 2)
+            special(BufferIncubatorEggSlot)
+            dynmultipush("{STR_VAR_1}", 2)
+            setvar(VAR_0x8004, 3)
+            special(BufferIncubatorEggSlot)
+            dynmultipush("{STR_VAR_1}", 3)
+            dynmultipush("Cancel", 4)
             message("Select a slot to withdraw:")
             waitmessage
-            dynmultichoice(0, 0, FALSE, 5, 0, DYN_MULTICHOICE_CB_NONE, "{STR_VAR_1}", "{STR_VAR_2}", "{STR_VAR_3}", "{STR_VAR_4}", "Cancel")
+            dynmultistack(0, 0, FALSE, 5, FALSE, 0, DYN_MULTICHOICE_CB_NONE)
             if (var(VAR_RESULT) >= 4) {
                 release
                 end
@@ -137,6 +149,7 @@ script Route117_PokemonDayCare_EventScript_EggIncubator {
     release
     end
 }
+
 
 raw `
 .include "data/maps/Route117_PokemonDayCare/og_scripts.inc"
