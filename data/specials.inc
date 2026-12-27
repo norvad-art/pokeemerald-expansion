@@ -647,5 +647,10 @@ gSpecials::
 	def_special ChooseBoxMonsForDonation, waitstate=1
 	def_special PreviewBreedingPairEgg
 	def_special ConsumeBreedingPairForEgg
+	def_special GetIncubatorEggCount
+	def_special BufferIncubatorEggSummaries
+	def_special DepositPartyEggToIncubator
+	def_special WithdrawIncubatorEggToParty
+
 
 
