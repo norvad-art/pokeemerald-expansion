@@ -638,6 +638,7 @@ gSpecials::
 	def_special CheckAddCoins
 	def_special Museum_DonatePartyTypeWing
 	def_special Museum_DonateBoxTypeWing
+	def_special Museum_FieldReleaseBoxMons
 	def_special Museum_BufferTypeWingStatus
 	def_special Museum_DonatePartyFossilQuest
 	def_special Museum_DonateBoxFossilQuest
