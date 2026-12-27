@@ -6037,7 +6037,8 @@ void LoadSpriteSilhouettePalette(u32 spriteId)
 // Safari Museum: 17-Type Wings & 5 Fossil Egg Quests
 // ============================================================================
 
-#define MUSEUM_REWARD_PER_TYPE 5000
+#define MUSEUM_REWARD_PER_TYPE     5000
+#define MUSEUM_FIELD_RELEASE_PRIZE 500
 
 static const enum Type sMuseumClassicTypes[17] =
 {
@@ -6224,6 +6225,7 @@ void Museum_DonateBoxTypeWing(void)
     {
         enum Species species;
         enum Type t1, t2;
+        u8 monNewTypes = 0;
 
         if (!(slotMask & (1u << slot)))
             continue;
@@ -6241,6 +6243,7 @@ void Museum_DonateBoxTypeWing(void)
             continue;
         }
 
+        // Only accept if this Pokemon unlocks at least 1 missing Type Wing (1 donation per type)
         t1 = GetSpeciesType(species, 0);
         t2 = GetSpeciesType(species, 1);
         for (i = 0; i < 17; i++)
@@ -6250,40 +6253,99 @@ void Museum_DonateBoxTypeWing(void)
                 if (!(typeMask & (1u << i)))
                 {
                     typeMask |= (1u << i);
-                    newTypes++;
+                    monNewTypes++;
                 }
             }
         }
 
+        if (monNewTypes == 0)
+        {
+            skippedCount++;
+            continue;
+        }
+
+        newTypes += monNewTypes;
         ZeroBoxMonAt(boxId, slot);
         donatedCount++;
     }
 
     if (donatedCount == 0)
     {
-        // Nothing valid in the selection (all Eggs/Protected/Excluded)
+        // Nothing valid in the selection (already-filled types, Eggs, Protected, or Excluded)
         gSpecialVar_Result = 7;
         return;
     }
 
     SetMuseumTypeMask(typeMask);
+    u32 prize = newTypes * MUSEUM_REWARD_PER_TYPE;
+    AddMoney(&gSaveBlock1Ptr->money, prize);
     ConvertIntToDecimalStringN(gStringVar1, donatedCount, STR_CONV_MODE_LEFT_ALIGN, 2);
+    ConvertIntToDecimalStringN(gStringVar2, prize, STR_CONV_MODE_LEFT_ALIGN, 6);
+    gSpecialVar_Result = (skippedCount > 0) ? 9 : 1; // 1 = all donated + prize, 9 = donated + prize (some skipped)
+}
 
-    if (newTypes > 0)
+void Museum_FieldReleaseBoxMons(void)
+{
+    u8 boxId = GetDonatedBoxId();
+    u32 slotMask = GetDonatedBoxSlotMask();
+    u8 slot;
+    u16 releasedCount = 0;
+    u16 skippedCount = 0;
+    u32 prize;
+
+    if (boxId >= TOTAL_BOXES_COUNT || slotMask == 0)
     {
-        u32 prize = newTypes * MUSEUM_REWARD_PER_TYPE;
-        AddMoney(&gSaveBlock1Ptr->money, prize);
-        ConvertIntToDecimalStringN(gStringVar2, prize, STR_CONV_MODE_LEFT_ALIGN, 6);
-        gSpecialVar_Result = (skippedCount > 0) ? 9 : 1; // 1 = all donated + prize, 9 = donated + prize (some skipped)
+        gSpecialVar_Result = 0; // Cancelled / nothing selected
+        return;
     }
-    else
+
+    // Box 14 (index 13) is reserved as the protected Living Dex box
+    if (boxId == TOTAL_BOXES_COUNT - 1)
     {
-        gSpecialVar_Result = (skippedCount > 0) ? 10 : 2; // 2 = donated (no new types), 10 = donated (some skipped)
+        gSpecialVar_Result = 8;
+        return;
     }
+
+    for (slot = 0; slot < IN_BOX_COUNT; slot++)
+    {
+        enum Species species;
+
+        if (!(slotMask & (1u << slot)))
+            continue;
+
+        species = GetBoxMonDataAt(boxId, slot, MON_DATA_SPECIES);
+        if (species == SPECIES_NONE)
+            continue;
+
+        if (GetBoxMonDataAt(boxId, slot, MON_DATA_IS_EGG)
+         || GetBoxMonDataAt(boxId, slot, MON_DATA_HELD_ITEM) != ITEM_NONE
+         || GetBoxMonDataAt(boxId, slot, MON_DATA_MARKINGS) != 0
+         || IsMuseumExcludedSpecies(species))
+        {
+            skippedCount++;
+            continue;
+        }
+
+        ZeroBoxMonAt(boxId, slot);
+        releasedCount++;
+    }
+
+    if (releasedCount == 0)
+    {
+        gSpecialVar_Result = 7;
+        return;
+    }
+
+    prize = releasedCount * MUSEUM_FIELD_RELEASE_PRIZE;
+    AddMoney(&gSaveBlock1Ptr->money, prize);
+    ConvertIntToDecimalStringN(gStringVar1, releasedCount, STR_CONV_MODE_LEFT_ALIGN, 2);
+    ConvertIntToDecimalStringN(gStringVar2, prize, STR_CONV_MODE_LEFT_ALIGN, 6);
+    gSpecialVar_Result = (skippedCount > 0) ? 9 : 1; // 1 = all released + prize, 9 = released + prize (some skipped)
 }
 
 static const u8 sMuseumText_AllWingsComplete[] = _("ALL 17 WINGS COMPLETE!");
 static const u8 sMuseumText_CommaSpace[] = _(", ");
+static const u8 sMuseumText_NewLineScroll[] = _(",\l");
 static const u8 sMuseumText_Ellipsis[] = _("...");
 static const u8 sMuseumText_OutOfFour[] = _("/4");
 
@@ -6308,8 +6370,11 @@ void Museum_BufferTypeWingStatus(void)
         {
             if (!(mask & (1 << i)))
             {
-                if (listed > 0)
+                if (listed == 3)
+                    dst = StringAppend(dst, sMuseumText_NewLineScroll);
+                else if (listed > 0)
                     dst = StringAppend(dst, sMuseumText_CommaSpace);
+
                 dst = StringAppend(dst, sMuseumTypeNames[i]);
                 listed++;
                 if (listed >= 6)
