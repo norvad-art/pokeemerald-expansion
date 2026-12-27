@@ -1747,37 +1747,40 @@ void GetIncubatorEggCount(void)
     gSpecialVar_Result = count;
 }
 
-// Buffers slot summary into gStringVar1..gStringVar4 for slots 0..3
-void BufferIncubatorEggSummaries(void)
+// Input: gSpecialVar_0x8004 = incubator slot (0..3)
+// Buffers slot summary into gStringVar1
+void BufferIncubatorEggSlot(void)
 {
-    u8 *dstVars[INCUBATOR_SLOTS] = { gStringVar1, gStringVar2, gStringVar3, gStringVar4 };
+    u8 slot = gSpecialVar_0x8004;
     u8 numBuf[8];
 
-    for (u32 i = 0; i < INCUBATOR_SLOTS; i++)
+    if (slot >= INCUBATOR_SLOTS)
     {
-        struct BoxPokemon *boxMon = &gSaveBlock1Ptr->incubatorEggs[i];
-        enum Species species = GetBoxMonData(boxMon, MON_DATA_SPECIES);
-        u8 *dst = dstVars[i];
+        StringCopy(gStringVar1, COMPOUND_STRING("Empty Slot"));
+        return;
+    }
 
-        if (species == SPECIES_NONE)
+    struct BoxPokemon *boxMon = &gSaveBlock1Ptr->incubatorEggs[slot];
+    enum Species species = GetBoxMonData(boxMon, MON_DATA_SPECIES);
+
+    if (species == SPECIES_NONE)
+    {
+        StringCopy(gStringVar1, COMPOUND_STRING("Empty Slot"));
+    }
+    else
+    {
+        u32 cycles = GetBoxMonData(boxMon, MON_DATA_FRIENDSHIP);
+        u8 *dst = StringCopy(gStringVar1, GetSpeciesName(species));
+        if (cycles <= 1)
         {
-            StringCopy(dst, COMPOUND_STRING("Empty Slot"));
+            StringCopy(dst, COMPOUND_STRING(" EGG (READY!)"));
         }
         else
         {
-            u32 cycles = GetBoxMonData(boxMon, MON_DATA_FRIENDSHIP);
-            dst = StringCopy(dst, GetSpeciesName(species));
-            if (cycles <= 1)
-            {
-                StringCopy(dst, COMPOUND_STRING(" EGG (READY!)"));
-            }
-            else
-            {
-                dst = StringCopy(dst, COMPOUND_STRING(" EGG ("));
-                ConvertIntToDecimalStringN(numBuf, cycles, STR_CONV_MODE_LEFT_ALIGN, 3);
-                dst = StringCopy(dst, numBuf);
-                StringCopy(dst, COMPOUND_STRING(" cyc)"));
-            }
+            dst = StringCopy(dst, COMPOUND_STRING(" EGG ("));
+            ConvertIntToDecimalStringN(numBuf, cycles, STR_CONV_MODE_LEFT_ALIGN, 3);
+            dst = StringCopy(dst, numBuf);
+            StringCopy(dst, COMPOUND_STRING(" cyc)"));
         }
     }
 }
