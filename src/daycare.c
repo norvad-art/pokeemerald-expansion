@@ -1734,3 +1734,154 @@ void ConsumeBreedingPairForEgg(void)
     gSpecialVar_Result = TRUE;
 }
 
+#define INCUBATOR_SLOTS 4
+
+void GetIncubatorEggCount(void)
+{
+    u32 count = 0;
+    for (u32 i = 0; i < INCUBATOR_SLOTS; i++)
+    {
+        if (GetBoxMonData(&gSaveBlock1Ptr->incubatorEggs[i], MON_DATA_SPECIES) != SPECIES_NONE)
+            count++;
+    }
+    gSpecialVar_Result = count;
+}
+
+// Buffers slot summary into gStringVar1..gStringVar4 for slots 0..3
+void BufferIncubatorEggSummaries(void)
+{
+    u8 *dstVars[INCUBATOR_SLOTS] = { gStringVar1, gStringVar2, gStringVar3, gStringVar4 };
+    u8 numBuf[8];
+
+    for (u32 i = 0; i < INCUBATOR_SLOTS; i++)
+    {
+        struct BoxPokemon *boxMon = &gSaveBlock1Ptr->incubatorEggs[i];
+        enum Species species = GetBoxMonData(boxMon, MON_DATA_SPECIES);
+        u8 *dst = dstVars[i];
+
+        if (species == SPECIES_NONE)
+        {
+            StringCopy(dst, COMPOUND_STRING("Empty Slot"));
+        }
+        else
+        {
+            u32 cycles = GetBoxMonData(boxMon, MON_DATA_FRIENDSHIP);
+            dst = StringCopy(dst, GetSpeciesName(species));
+            if (cycles <= 1)
+            {
+                StringCopy(dst, COMPOUND_STRING(" EGG (READY!)"));
+            }
+            else
+            {
+                dst = StringCopy(dst, COMPOUND_STRING(" EGG ("));
+                ConvertIntToDecimalStringN(numBuf, cycles, STR_CONV_MODE_LEFT_ALIGN, 3);
+                dst = StringCopy(dst, numBuf);
+                StringCopy(dst, COMPOUND_STRING(" cyc)"));
+            }
+        }
+    }
+}
+
+// Input: gSpecialVar_0x8004 = party slot
+// Returns gSpecialVar_Result:
+// 0 = Success (gStringVar1 = Egg species name)
+// 1 = Selected slot is not an Egg
+// 2 = Incubator is full (4/4)
+// 3 = Must keep at least 1 alive non-Egg Pokemon in party
+void DepositPartyEggToIncubator(void)
+{
+    u8 partySlot = gSpecialVar_0x8004;
+    struct Pokemon *mon;
+    s32 freeSlot = -1;
+    u32 usableMons = 0;
+
+    if (partySlot >= gPartiesCount[B_TRAINER_PLAYER])
+    {
+        gSpecialVar_Result = 1;
+        return;
+    }
+
+    mon = &gParties[B_TRAINER_PLAYER][partySlot];
+    if (GetMonData(mon, MON_DATA_SPECIES) == SPECIES_NONE || !GetMonData(mon, MON_DATA_IS_EGG))
+    {
+        gSpecialVar_Result = 1;
+        return;
+    }
+
+    for (u32 i = 0; i < INCUBATOR_SLOTS; i++)
+    {
+        if (GetBoxMonData(&gSaveBlock1Ptr->incubatorEggs[i], MON_DATA_SPECIES) == SPECIES_NONE)
+        {
+            freeSlot = i;
+            break;
+        }
+    }
+    if (freeSlot < 0)
+    {
+        gSpecialVar_Result = 2;
+        return;
+    }
+
+    for (u32 i = 0; i < gPartiesCount[B_TRAINER_PLAYER]; i++)
+    {
+        if (i != partySlot
+            && GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_SPECIES) != SPECIES_NONE
+            && !GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_IS_EGG)
+            && GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_HP) > 0)
+        {
+            usableMons++;
+        }
+    }
+    if (usableMons == 0)
+    {
+        gSpecialVar_Result = 3;
+        return;
+    }
+
+    StringCopy(gStringVar1, GetSpeciesName(GetMonData(mon, MON_DATA_SPECIES)));
+    gSaveBlock1Ptr->incubatorEggs[freeSlot] = mon->box;
+    ZeroMonData(mon);
+    CompactPartySlots();
+    CalculatePlayerPartyCount();
+    gSpecialVar_Result = 0;
+}
+
+// Input: gSpecialVar_0x8004 = incubator slot (0..3)
+// Returns gSpecialVar_Result:
+// 0 = Success (gStringVar1 = Egg species name)
+// 1 = Selected incubator slot is empty
+// 2 = Party is full (6/6)
+void WithdrawIncubatorEggToParty(void)
+{
+    u8 slot = gSpecialVar_0x8004;
+    struct BoxPokemon *boxMon;
+    enum Species species;
+
+    if (slot >= INCUBATOR_SLOTS)
+    {
+        gSpecialVar_Result = 1;
+        return;
+    }
+
+    boxMon = &gSaveBlock1Ptr->incubatorEggs[slot];
+    species = GetBoxMonData(boxMon, MON_DATA_SPECIES);
+    if (species == SPECIES_NONE)
+    {
+        gSpecialVar_Result = 1;
+        return;
+    }
+
+    CalculatePlayerPartyCount();
+    if (gPartiesCount[B_TRAINER_PLAYER] >= PARTY_SIZE)
+    {
+        gSpecialVar_Result = 2;
+        return;
+    }
+
+    StringCopy(gStringVar1, GetSpeciesName(species));
+    BoxMonToMon(boxMon, &gParties[B_TRAINER_PLAYER][PARTY_SIZE - 1]);
+    ZeroBoxMonData(boxMon);
+    CompactPartySlots();
+    CalculatePlayerPartyCount();
+    gSpecialVar_Result = 0;
+}
