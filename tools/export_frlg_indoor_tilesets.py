@@ -7,7 +7,7 @@ from PIL import Image
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TILESETS_DIR = REPO_ROOT / "data" / "tilesets"
 LAYOUTS_FILE = REPO_ROOT / "data" / "layouts" / "layouts.json"
-OUTPUT_DIR = REPO_ROOT / "exported_frlg_indoor_tilesets"
+OUTPUT_DIR = REPO_ROOT / "exported_frlg_tilesets"
 
 # FRLG hardware constants in pokeemerald-expansion
 NUM_TILES_IN_PRIMARY_FRLG = 640
@@ -53,7 +53,6 @@ def load_8x8_tiles(tileset_dir: Path, ref_palette=None):
     if img.mode == "P":
         raw_pixels = list(img.getdata())
     elif img.mode in ("RGB", "RGBA") and ref_palette:
-        # Match RGB pixels back to 00.pal indices
         rgb_to_idx = {(c[0], c[1], c[2]): idx for idx, c in enumerate(ref_palette)}
         rgb_img = img.convert("RGB")
         raw_pixels = [rgb_to_idx.get(px, 0) for px in rgb_img.getdata()]
@@ -129,22 +128,41 @@ def symbol_to_folder(symbol: str, is_secondary: bool) -> Path | None:
     return None
 
 
-def get_frlg_indoor_pairs():
-    """Find the FRLG indoor primary and all secondary tilesets paired with it in layouts.json."""
-    primary_symbol = "gTileset_Building_Frlg"
-    secondary_symbols = set()
-
+def get_all_frlg_pairs():
+    """
+    Collect all FRLG primary tilesets (e.g. gTileset_General_Frlg, gTileset_Building_Frlg)
+    and every secondary tileset paired with them in layouts.json.
+    Returns dict: { primary_symbol: set(secondary_symbols) }
+    """
+    pairs = {}
     if LAYOUTS_FILE.exists():
         data = json.loads(LAYOUTS_FILE.read_text(encoding="utf-8"))
         for layout in data.get("layouts", []):
             prim = layout.get("primary_tileset", "")
             sec = layout.get("secondary_tileset", "")
-            if "building" in prim.lower() and "frlg" in prim.lower():
-                primary_symbol = prim
+            if "frlg" in prim.lower():
+                pairs.setdefault(prim, set())
                 if sec and sec != "NULL":
-                    secondary_symbols.add(sec)
+                    pairs[prim].add(sec)
 
-    return primary_symbol, sorted(secondary_symbols)
+    # Also catch any standalone secondary folders containing "frlg" not yet listed
+    sec_root = TILESETS_DIR / "secondary"
+    if sec_root.is_dir():
+        default_prim = "gTileset_Building_Frlg"
+        pairs.setdefault(default_prim, set())
+        for folder in sec_root.iterdir():
+            if folder.is_dir() and "frlg" in folder.name.lower():
+                # Convert folder name back to symbol guess if not already matched
+                already_covered = any(
+                    symbol_to_folder(s, True) == folder
+                    for secs in pairs.values()
+                    for s in secs
+                )
+                if not already_covered:
+                    camel = "".join(part.capitalize() for part in folder.name.split("_"))
+                    pairs[default_prim].add(f"gTileset_{camel}")
+
+    return pairs
 
 
 def detect_metatile_stride(target_dir: Path, raw_bytes: bytes) -> int:
@@ -152,7 +170,6 @@ def detect_metatile_stride(target_dir: Path, raw_bytes: bytes) -> int:
     attr_bin = target_dir / "metatile_attributes.bin"
     if attr_bin.exists():
         attr_size = attr_bin.stat().st_size
-        # FRLG uses 4 bytes per metatile attribute; Emerald uses 2 bytes
         for bytes_per_attr in (4, 2):
             if attr_size > 0 and attr_size % bytes_per_attr == 0:
                 count = attr_size // bytes_per_attr
@@ -227,28 +244,37 @@ def render_tileset_sheet(primary_dir: Path, secondary_dir: Path | None, out_path
 
 
 def main():
-    prim_sym, sec_syms = get_frlg_indoor_pairs()
-    prim_dir = symbol_to_folder(prim_sym, is_secondary=False)
+    pairs = get_all_frlg_pairs()
+    if not pairs:
+        raise RuntimeError("No FRLG primary tilesets found in layouts.json.")
 
-    if not prim_dir or not prim_dir.is_dir():
-        available = [p.name for p in (TILESETS_DIR / "primary").iterdir() if p.is_dir()]
-        raise FileNotFoundError(
-            f"Could not resolve primary folder for {prim_sym}. "
-            f"Available primary folders: {available}"
+    exported_count = 0
+    for prim_sym, sec_syms in sorted(pairs.items()):
+        prim_dir = symbol_to_folder(prim_sym, is_secondary=False)
+        if not prim_dir or not prim_dir.is_dir():
+            print(f"Warning: Primary folder not found for {prim_sym}")
+            continue
+
+        # 1. Export the FRLG primary tileset (e.g. primary_general_frlg.png, primary_building_frlg.png)
+        render_tileset_sheet(
+            prim_dir, None, OUTPUT_DIR / f"primary_{prim_dir.name}.png"
         )
+        exported_count += 1
 
-    # 1. Export FRLG indoor primary (gTileset_Building_Frlg)
-    render_tileset_sheet(prim_dir, None, OUTPUT_DIR / f"primary_{prim_dir.name}.png")
+        # 2. Export every FRLG secondary paired with this primary
+        for sec_sym in sorted(sec_syms):
+            sec_dir = symbol_to_folder(sec_sym, is_secondary=True)
+            if sec_dir and sec_dir.is_dir():
+                render_tileset_sheet(
+                    prim_dir,
+                    sec_dir,
+                    OUTPUT_DIR / f"secondary_{prim_dir.name}__{sec_dir.name}.png",
+                )
+                exported_count += 1
+            else:
+                print(f"Warning: Secondary folder not found for {sec_sym}")
 
-    # 2. Export every FRLG indoor secondary paired with gTileset_Building_Frlg
-    for sec_sym in sec_syms:
-        sec_dir = symbol_to_folder(sec_sym, is_secondary=True)
-        if sec_dir and sec_dir.is_dir():
-            render_tileset_sheet(
-                prim_dir, sec_dir, OUTPUT_DIR / f"secondary_{sec_dir.name}.png"
-            )
-        else:
-            print(f"Warning: Folder not found for {sec_sym}")
+    print(f"Done! Total FRLG tileset sheets exported: {exported_count}")
 
 
 if __name__ == "__main__":
