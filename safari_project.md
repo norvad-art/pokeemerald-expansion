@@ -101,6 +101,11 @@
   - Disabled `AlterEggSpeciesWithIncenseItem()` in `_GiveEggFromDaycare()` so **Marill/Azumarill** and **Wobbuffet** produce **Azurill** and **Wynaut** Eggs without needing Sea Incense or Lax Incense.
   - Added `PreviewBreedingPairEgg()` and `ConsumeBreedingPairForEgg()` specials so `Route117_PokemonDayCare_EventScript_CustomDaycareWoman` accepts any compatible Male + Female pair (same Egg Group) or any breedable Pokemon (M/F/Genderless) + **Ditto**, previews the exact resulting Egg species before trading, gives friendly 1-sentence rejection hints, and blocks trading away marked (`MON_DATA_MARKINGS != 0`) or item-holding (`MON_DATA_HELD_ITEM != ITEM_NONE`) Pokemon while preserving at least 1 healthy party member.
 
+### 13. Daycare Part 2: 4-Slot Background Egg Incubator (`Route117_PokemonDayCare`)
+- **Save Storage & Sector Headroom (`include/global.h` & `include/config/save.h`):** Added `struct BoxPokemon incubatorEggs[4]` to `struct SaveBlock1` and enabled `FREE_MYSTERY_EVENT_BUFFERS = TRUE` in `include/config/save.h` (freeing 1,104 bytes of unused `ramScript` buffer so `SaveBlock1` stays well within its 4 Flash sectors).
+- **Background Hatching (`src/daycare.c`):** Hooked into `TryToHatchEgg()` every 256 overworld steps to decrement stored Eggs' `MON_DATA_FRIENDSHIP` (remaining hatch cycles) down to `1` while the player explores the Safari Zone with full party space, so withdrawn Eggs hatch on the next step cycle and trigger full evolutionary line Pokedex registration.
+- **Specials & Crate Menu (`src/daycare.c`, `data/specials.inc`, `Route117_PokemonDayCare/map.json`, `scripts.pory`):** Wired crate `(5, 2)` (`Route117_PokemonDayCare_EventScript_EggIncubator`) with `GetIncubatorEggCount`, `BufferIncubatorEggSummaries`, `DepositPartyEggToIncubator`, and `WithdrawIncubatorEggToParty` via `dynmultichoice`.
+
 ---
 
 ## Inventory of Modified & Added Files
@@ -111,17 +116,19 @@
 - `src/pokedex.c` *(Modified — catch-only dex registration, full evolutionary branch unlock, milestone grant checks, Safari Museum 17-Type Wing & 5 Fossil Egg quest backend + PC Marking/Held-Item/Box 14 protection)*
 - `include/pokedex.h` *(Modified — milestone grant & Safari Museum helper declarations)*
 - `include/constants/vars.h` *(Modified — allocated `VAR_POKEDEX_MILESTONE_TIER`, `VAR_PENDING_GRANT_YEN_LO`, `VAR_PENDING_GRANT_YEN_HI`, `VAR_CATCHING_CHARM_TIER`, `VAR_MUSEUM_TYPES_LO`, `VAR_MUSEUM_TYPES_HI`, `VAR_MUSEUM_FOSSIL_PROGRESS_LO`, `VAR_MUSEUM_FOSSIL_PROGRESS_HI`, `VAR_MUSEUM_FOSSIL_EGGS_CLAIMED`)*
+- `include/global.h` *(Modified — added `struct BoxPokemon incubatorEggs[4]` to `struct SaveBlock1`)*
+- `include/config/save.h` *(Modified — enabled `FREE_MYSTERY_EVENT_BUFFERS` to free 1,104 bytes in `SaveBlock1`)*
 - `src/field_control_avatar.c` *(Modified — overworld PokeNav grant notification trigger)*
 - `src/safari_zone.c` *(Modified — paused Safari Zone step drain inside `SlateportCity_OceanicMuseum_1F` and `2F`)*
 - `src/battle_script_commands.c` *(Modified — applied 3-tier `ITEM_CATCHING_CHARM` catch rate multipliers in `ComputeCaptureOdds()`)*
-- `src/daycare.c` *(Modified — removed Incense requirement for Azurill/Wynaut and added `PreviewBreedingPairEgg()` & `ConsumeBreedingPairForEgg()`)*
+- `src/daycare.c` *(Modified — removed Incense requirement for Azurill/Wynaut, added `PreviewBreedingPairEgg()` & `ConsumeBreedingPairForEgg()`, and implemented 4-slot background Egg Incubator specials & step ticking)*
 
 ### Data & Global Script Files
 - `src/data/region_map/region_map_sections.json` *(Modified — split Safari Zone into 6 `MAPSEC` entries on a 3x2 grid)*
 - `data/region_map/region_map_layout.h` *(Modified — updated region map layout grid for Safari Zone sectors)*
 - `data/scripts/pokedex_milestones.inc` *(Added — Prof. Birch PokeNav grant notification script)*
 - `data/event_scripts.s` *(Modified — included `data/scripts/pokedex_milestones.inc`)*
-- `data/specials.inc` *(Modified — registered `Museum_*`, `PreviewBreedingPairEgg`, and `ConsumeBreedingPairForEgg` specials)*
+- `data/specials.inc` *(Modified — registered `Museum_*`, `PreviewBreedingPairEgg`, `ConsumeBreedingPairForEgg`, and `Incubator*` specials)*
 - `src/data/wild_encounters.json` *(Modified — configured custom Gen 1-3 wild encounter slots across all 6 Safari Zone areas, including Area 1, 4, and 6 pond water & fishing encounters)*
 
 ### Tools & GitHub Actions Workflows
@@ -137,8 +144,8 @@
 - `data/maps/LittlerootTown/og_scripts.inc` *(Modified — restored `LittlerootTown_EventScript_TownSign`)*
 - `data/maps/LittlerootTown_ProfessorBirchsLab/scripts.pory` *(Added/Modified — starter selection, National Dex/badges/HMs/bikes/rods/Town Map starter kit without Pokeblock Case)*
 - `data/maps/LittlerootTown_ProfessorBirchsLab/og_scripts.inc` *(Renamed from `scripts.inc`)*
-- `data/maps/Route117_PokemonDayCare/map.json` *(Modified — pointed `LOCALID_DAYCARE_LADY` to `Route117_PokemonDayCare_EventScript_CustomDaycareWoman`)*
-- `data/maps/Route117_PokemonDayCare/scripts.pory` *(Added/Modified — universal breeding pair exchange with live Egg preview & rejection hints)*
+- `data/maps/Route117_PokemonDayCare/map.json` *(Modified — pointed `LOCALID_DAYCARE_LADY` to `Route117_PokemonDayCare_EventScript_CustomDaycareWoman` and wired crate `(5, 2)` to `Route117_PokemonDayCare_EventScript_EggIncubator`)*
+- `data/maps/Route117_PokemonDayCare/scripts.pory` *(Added/Modified — universal breeding pair exchange with live Egg preview & rejection hints, plus 4-slot Egg Incubator script on crate `(5, 2)`)*
 - `data/maps/Route117_PokemonDayCare/og_scripts.inc` *(Renamed from `scripts.inc`)*
 - `data/maps/Route121_SafariZoneEntrance/map.json` *(Modified — placed `MartClerk` NPC at `(17, 8)`)*
 - `data/maps/Route121_SafariZoneEntrance/scripts.pory` *(Added/Modified — free & Pokeblock-free Safari Zone entry, PC access, 3-tier Catching Charm upgrade, and streamlined supply mart)*
@@ -193,18 +200,27 @@
 - **Status:** Completed and implemented across `include/constants/vars.h`, `include/pokedex.h`, `src/pokedex.c`, `data/specials.inc`, `data/maps/SafariZone_South/scripts.pory`, and `data/maps/SlateportCity_OceanicMuseum_1F` & `2F`.
 - **Features:** Supports PC Box (`chooseboxmon`) and Party (`ChoosePartyMon`) donations, 17-Type Wing cash prizes (`5,000 Yen` per new type) + `ITEM_MYSTIC_TICKET` (10/17) + `ITEM_OLD_SEA_MAP` (17/17 + 250 Dex), `Relicanth` Paleontology Wing unlock, all 5 Fossil Egg quests (`Omanyte`, `Kabuto`, `Lileep`, `Anorith`, `Aerodactyl`), and PC Marking / Held-Item / Box 14 donation protection.
 
-### Daycare Part 2 (Up Next): 4-Slot Egg Incubator Box & Plush Toy Donation Box (`Route117_PokemonDayCare`)
-- **Left Crate (`x: 8, y: 2` `bg_event`, `elevation: 3`, `BG_EVENT_PLAYER_FACING_ANY`):** **4-Slot Multi-Egg Incubator** (`Route117_PokemonDayCare_EventScript_EggIncubator`).
-  - **Save Storage (`include/global.h`):** Add `struct BoxPokemon incubatorEggs[4]` to `struct SaveBlock1` (inspect `include/global.h` for save sector size assertions first; clear emulator `.sav` files after modifying `SaveBlock1`).
-  - **Background Hatching (`src/daycare.c`):** Hook into `ShouldEggHatch()` every 256 overworld steps to decrement stored Eggs' `MON_DATA_FRIENDSHIP` (remaining hatch cycles) down to `1` while the player explores the Safari Zone with full party space, so withdrawn Eggs hatch on the next step cycle and trigger full evolutionary line Pokedex registration.
-  - **Specials & Menu (`src/daycare.c`, `data/specials.inc`, `Route117_PokemonDayCare/scripts.pory`):** Implement `GetIncubatorEggCount`, `DepositPartyEggToIncubator` (via `ChoosePartyMon`), and `WithdrawIncubatorEggToParty` (via `dynmultistack`).
-- **Right Crate (`x: 9, y: 2` `bg_event`, `elevation: 3`, `BG_EVENT_PLAYER_FACING_ANY`):** **Plush Toy Donation Box** (`Route117_PokemonDayCare_EventScript_ToyDonationBox`).
-  - Accepts duplicate Secret Base Plush Dolls won from the Rest House Slot Machine (`checkdecoration` / `removedecoration`) so the 10-slot Doll bag never fills up, displaying a heartwarming charity message about gifting plushies to visiting children and young Pokemon (with optional donation milestone counter).
+### Daycare Part 2 [IN PROGRESS — Incubator Completed]: 4-Slot Egg Incubator & Optional Plush Toy Donation Box (`Route117_PokemonDayCare`)
+- **Left Crate (`x: 5, y: 2` `bg_event`, `elevation: 3`, `BG_EVENT_PLAYER_FACING_ANY` — COMPLETED):** **4-Slot Multi-Egg Incubator** (`Route117_PokemonDayCare_EventScript_EggIncubator`).
+  - Stores up to 4 Eggs in `gSaveBlock1Ptr->incubatorEggs[4]` and decrements remaining hatch cycles down to `1` every 256 overworld steps inside `TryToHatchEgg()`.
+- **Right Crate (`x: 6, y: 2` `bg_event`, `elevation: 3`, `BG_EVENT_PLAYER_FACING_ANY` — Optional Follow-Up):** **Plush Toy Donation Box** (`Route117_PokemonDayCare_EventScript_ToyDonationBox`).
+  - Accepts duplicate Secret Base Plush Dolls won from the Rest House Slot Machine (`checkdecoration` / `removedecoration`) so the Doll bag never fills up, displaying a heartwarming charity message about gifting plushies to visiting children and young Pokemon.
 
-### Step #5 (Up Next): In-Zone Pokemon Request NPCs (Research Bounties), Self-Service Plush Slot Machine & Event Island Pilot
-- Place Researcher NPCs across the Safari Zone Rest Houses / areas who pay cash bounties for catching requested species (scanning both the active party and all 14 PC Boxes automatically).
-- Add a **Self-Service Yen -> Plush Slot Machine** in a Rest House (`checkmoney` / `removemoney` -> temporary Coins -> `PlaySlotMachine` -> auto-dispenses `DECOR_*_DOLL` plushies on payout, paired with the Daycare Toy Donation Box).
-- Add a Safari Zone Pilot NPC who checks `ITEM_MYSTIC_TICKET` / `ITEM_OLD_SEA_MAP` and warps the player to Navel Rock (`Lugia` / `Ho-Oh`) and Faraway Island (`Mew`).
+### Step #5 (Up Next): Pokeblock Feeder Lure Stations, Anti-Tedium Hunting Tools, Research Bounties & Event Island Pilot
+1. **Repurposed Pokeblock Feeder Lure / Bait Stations (250-Step Safari Zone Buffs):**
+   - Since physical Pokeblock Feeder objects already exist across all 6 Safari Zone areas (and Pokeblocks were removed to keep gameplay streamlined), repurpose them into Yen-operated **Lure / Bait Stations** lasting **250 Safari steps** (or until leaving the Safari Zone, tracked via `SafariZoneTakeStep()`):
+     - **Always Visible — Shiny Lure (`5,000 Yen`):** Boosts Shiny odds (e.g., `+4` to `+8` extra shiny personality rerolls in wild encounter generation) for 250 steps, providing a rewarding cosmetic money sink without breaking progression rarity.
+     - **Hidden Until Late-Game Pokedex Milestone (e.g., `220+` or `250+` Caught / `VAR_POKEDEX_MILESTONE_TIER >= 8`) — Rare Scent / Rare Bait (`15,000 Yen`):** Kept completely hidden in the feeder menu until the player reaches the late-game Pokedex milestone so early-game rare encounters remain genuinely rare; once unlocked, shifts wild encounter slot weights toward rare slots (`slots 8-11` in Land, `3-4` in Water/Rock Smash) so 1%-5% holdouts (starters, Relicanth, roaming Legendaries) appear ~3x-4x more often during endgame cleanup.
+     - **Hidden Until Same Pokedex Milestone — Deluxe Lure (`18,000 Yen`):** Combines **both** Shiny Lure + Rare Scent for 250 steps.
+2. **Additional Anti-Tedium Hunting Improvements:**
+   - **DexNav / Habitat Radar:** Enable `pokeemerald-expansion`'s built-in DexNav (or a Rest House Habitat Radar) so players can actively scan for registered species or spot shaking grass patches with boosted Shiny/Egg Move odds instead of relying solely on blind grass-running.
+   - **Repel + Level Curve Synergy Tips:** Add a Rest House tip board highlighting that **Max Repel + a Lv. 30+ lead Pokemon** filters out common `Lv. 10-25` encounters and isolates rare `Lv. 30-45` spawns.
+3. **In-Zone Pokemon Request NPCs (Research Bounties):**
+   - Place Researcher NPCs across the Safari Zone Rest Houses / areas who pay cash bounties for catching requested species (scanning both the active party and all 14 PC Boxes automatically).
+4. **Self-Service Yen -> Plush Slot Machine:**
+   - Add a Slot Machine in a Rest House (`checkmoney` / `removemoney` -> temporary Coins -> `PlaySlotMachine` -> auto-dispenses `DECOR_*_DOLL` plushies on payout, paired with the optional Daycare Toy Donation Box).
+5. **Event Island Pilot NPC:**
+   - Add a Safari Zone Pilot NPC who checks `ITEM_MYSTIC_TICKET` / `ITEM_OLD_SEA_MAP` and warps the player to Navel Rock (`Lugia` / `Ho-Oh`) and Faraway Island (`Mew`).
 
 ### Step #6: In-Zone NPC Trades (`src/data/ingame_trades.h` + `scripts.pory`)
 - Add NPC collectors in the Rest Houses / Safari Zone to provide:
