@@ -37,6 +37,7 @@ jobs:
       - name: Patch Maps (Safari Ponds & Littleroot)
         run: |
           python3 tools/patch_safari_ponds.py
+          python3 tools/patch_lure_stations.py
           python3 tools/patch_littleroot.py
 
       - name: Build ROM
