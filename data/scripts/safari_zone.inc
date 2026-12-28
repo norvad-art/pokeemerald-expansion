@@ -39,13 +39,7 @@ SafariZone_EventScript_OutOfBalls::
 	goto SafariZone_EventScript_Exit
 
 EventScript_PokeBlockFeeder::
-	lockall
-	special GetPokeblockFeederInFront
-	goto_if_ne VAR_RESULT, 0xFFFF, SafariZone_EventScript_PokeblockPresent
-	msgbox SafariZone_Text_PlacePokeblockOnFeeder, MSGBOX_YESNO
-	goto_if_eq VAR_RESULT, YES, SafariZone_EventScript_ChoosePokeblock
-	releaseall
-	end
+	goto SafariZone_EventScript_LureStation
 
 SafariZone_EventScript_ChoosePokeblock::
 	fadescreen FADE_TO_BLACK
