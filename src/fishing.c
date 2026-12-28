@@ -340,7 +340,6 @@ static bool32 Fishing_CheckMoreDots(struct Task *task)
             task->tStep = FISHING_INIT_DOTS;
     }
     return FALSE;
-}
 
 static bool32 Fishing_MonOnHook(struct Task *task)
 {
