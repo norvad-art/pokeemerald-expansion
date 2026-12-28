@@ -145,8 +145,8 @@ if __name__ == "__main__":
         x0=21,
         y0=28,
         ascii_rows=[
-            "_______A",  # y = 28 (x=28 -> Feeder top 0x3310)
-            "~~~~~~_B",  # y = 29 (x=21..26 -> Pond top shore, x=28 -> Feeder bottom 0x3318)
+            "______A",  # y = 28 (x=28 -> Feeder top 0x3310)
+            "~~~~~~B",  # y = 29 (x=21..26 -> Pond top shore, x=28 -> Feeder bottom 0x3318)
             "~~~~~~__",  # y = 30 (x=21..26 -> Open surfable/fishable water)
             "~~~~~~__",  # y = 31 (x=21..26 -> Open surfable/fishable water; y=32 gets 0x3002 lip)
             "________",  # y = 32 (Filled with LIP_L / LIP_M by row above)
