@@ -21,6 +21,117 @@ script SafariZone_South_EventScript_MuseumCurator {
     end
 }
 
+script SafariZone_EventScript_LureExpired {
+    lockall
+    playse(SE_DING_DONG)
+    msgbox("Your Lure's scent faded away…", MSGBOX_DEFAULT)
+    closemessage
+    releaseall
+    end
+}
+
+script SafariZone_EventScript_LureStation {
+    lockall
+    special(GetSafariLureStatus)
+    showmoneybox(0, 0)
+    if (var(VAR_RESULT) != 0) {
+        msgbox("LURE STATION\nActive: {STR_VAR_1} ({STR_VAR_2} left)\lEach use adds 5:00 (Max 15:00).", MSGBOX_DEFAULT)
+    } else {
+        msgbox("LURE STATION\nRelease a 5:00 Lure into the area?\l(Extendable up to 15:00 max.)", MSGBOX_DEFAULT)
+    }
+
+    if (var(VAR_POKEDEX_MILESTONE_TIER) >= 8) {
+        dynmultichoice(0, 0, FALSE, 4, 0, DYN_MULTICHOICE_CB_NONE,
+            "SHINY LURE (¥5,000)",
+            "RARE SCENT (¥10,000)",
+            "DELUXE LURE (¥15,000)",
+            "Cancel")
+        switch (var(VAR_RESULT)) {
+            case 0:
+                setvar(VAR_0x8004, 1)
+                setvar(VAR_0x8006, 5000)
+                goto(SafariZone_EventScript_TryBuyLure)
+            case 1:
+                setvar(VAR_0x8004, 2)
+                setvar(VAR_0x8006, 10000)
+                goto(SafariZone_EventScript_TryBuyLure)
+            case 2:
+                setvar(VAR_0x8004, 3)
+                setvar(VAR_0x8006, 15000)
+                goto(SafariZone_EventScript_TryBuyLure)
+        }
+    } else {
+        dynmultichoice(0, 0, FALSE, 2, 0, DYN_MULTICHOICE_CB_NONE,
+            "SHINY LURE (¥5,000)",
+            "Cancel")
+        if (var(VAR_RESULT) == 0) {
+            setvar(VAR_0x8004, 1)
+            setvar(VAR_0x8006, 5000)
+            goto(SafariZone_EventScript_TryBuyLure)
+        }
+    }
+
+    hidemoneybox
+    releaseall
+    end
+}
+
+script SafariZone_EventScript_TryBuyLure {
+    special(GetSafariLureStatus)
+    if (var(VAR_RESULT) == var(VAR_0x8004)) {
+        if (var(VAR_0x8005) >= 15) {
+            msgbox("{STR_VAR_1} is already at the\n15:00 maximum duration!", MSGBOX_DEFAULT)
+            hidemoneybox
+            releaseall
+            end
+        }
+        msgbox("Extend {STR_VAR_1} by 5:00?\n(Current: {STR_VAR_2} / Max 15:00)", MSGBOX_YESNO)
+        if (var(VAR_RESULT) != YES) {
+            hidemoneybox
+            releaseall
+            end
+        }
+    } elif (var(VAR_RESULT) != 0) {
+        msgbox("Replace active {STR_VAR_1}\nwith the new Lure (5:00)?", MSGBOX_YESNO)
+        if (var(VAR_RESULT) != YES) {
+            hidemoneybox
+            releaseall
+            end
+        }
+    }
+
+    if (var(VAR_0x8006) == 5000) {
+        checkmoney(5000)
+    } elif (var(VAR_0x8006) == 10000) {
+        checkmoney(10000)
+    } else {
+        checkmoney(15000)
+    }
+
+    if (var(VAR_RESULT) == FALSE) {
+        msgbox("You don't have enough money.", MSGBOX_DEFAULT)
+        hidemoneybox
+        releaseall
+        end
+    }
+
+    if (var(VAR_0x8006) == 5000) {
+        removemoney(5000)
+    } elif (var(VAR_0x8006) == 10000) {
+        removemoney(10000)
+    } else {
+        removemoney(15000)
+    }
+    updatemoneybox
+    playse(SE_SHOP)
+    waitse
+    special(ActivateOrExtendSafariLure)
+    msgbox("{STR_VAR_1} is now active!\nRemaining time: {STR_VAR_2}.", MSGBOX_DEFAULT)
+    hidemoneybox
+    releaseall
+    end
+}
+
 raw `
 .include "data/maps/SafariZone_South/og_scripts.inc"
 `
