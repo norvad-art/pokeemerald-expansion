@@ -3,7 +3,7 @@
 #include "battle_scripts.h"
 #include "safari_zone.h"
 #include "sound.h"
-
+#include "constants/items.h"
 #include "constants/songs.h"
 
 static const u8 *const sSafariControllerMenuString[] = {
@@ -41,29 +41,7 @@ u32 GetInitialSafariCatchFactor(void)
     return gSpeciesInfo[GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_SPECIES)].catchRate * 100 / 1275;
 }
 
-static const u8 sPkblToEscapeFactor[][3] = {
-    {
-        [B_MSG_MON_CURIOUS]    = 0,
-        [B_MSG_MON_ENTHRALLED] = 0,
-        [B_MSG_MON_IGNORED]    = 0
-    },{
-        [B_MSG_MON_CURIOUS]    = 3,
-        [B_MSG_MON_ENTHRALLED] = 5,
-        [B_MSG_MON_IGNORED]    = 0
-    },{
-        [B_MSG_MON_CURIOUS]    = 2,
-        [B_MSG_MON_ENTHRALLED] = 3,
-        [B_MSG_MON_IGNORED]    = 0
-    },{
-        [B_MSG_MON_CURIOUS]    = 1,
-        [B_MSG_MON_ENTHRALLED] = 2,
-        [B_MSG_MON_IGNORED]    = 0
-    },{
-        [B_MSG_MON_CURIOUS]    = 1,
-        [B_MSG_MON_ENTHRALLED] = 1,
-        [B_MSG_MON_IGNORED]    = 0
-    }
-};
+
 static const u8 sGoNearCounterToCatchFactor[] = {4, 3, 2, 1};
 static const u8 sGoNearCounterToEscapeFactor[] = {4, 4, 4, 4};
 
@@ -117,28 +95,26 @@ void HandleAction_ThrowPokeblock(void)
     gBattle_BG0_X = 0;
     gBattle_BG0_Y = 0;
 
-    gBattleCommunication[MULTISTRING_CHOOSER] = gBattleResources->bufferB[gBattlerAttacker][1] - 1;
-    gLastUsedItem = gBattleResources->bufferB[gBattlerAttacker][2];
+    gLastUsedItem = ITEM_RAZZ_BERRY;
+    gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_MON_ENTHRALLED;
 
     if (gBattleResults.pokeblockThrows < 255)
         gBattleResults.pokeblockThrows++;
     if (gBattleStruct->safariPkblThrowCounter < 3)
         gBattleStruct->safariPkblThrowCounter++;
-    if (gBattleStruct->safariEscapeFactor > 1)
-    {
-        // If safariEscapeFactor becomes 0, it will stay at 0 instead of jumping back to 1 if it was negative
-        // This behavior is crucial to many safari catching strategies developed for RSE over the years and
-        // should not be modified by Expansion maintainers
-        if (gBattleStruct->safariEscapeFactor < sPkblToEscapeFactor[gBattleStruct->safariPkblThrowCounter][gBattleCommunication[MULTISTRING_CHOOSER]])
-            gBattleStruct->safariEscapeFactor = 1;
-        else
-            gBattleStruct->safariEscapeFactor -= sPkblToEscapeFactor[gBattleStruct->safariPkblThrowCounter][gBattleCommunication[MULTISTRING_CHOOSER]];
-    }
+
+    // Razz Berry effect: +2 catch factor (max 20) and -1 escape factor (min 0)
+    gBattleStruct->safariCatchFactor += 2;
+    if (gBattleStruct->safariCatchFactor > 20)
+        gBattleStruct->safariCatchFactor = 20;
+
+    if (gBattleStruct->safariEscapeFactor > 0)
+        gBattleStruct->safariEscapeFactor -= 1;
 
     gBattlescriptCurrInstr = gBattlescriptsForSafariActions[2];
-
     gCurrentActionFuncId = B_ACTION_EXEC_SCRIPT;
 }
+
 
 // B_ACTION_SAFARI_GO_NEAR
 void HandleAction_GoNear(void)
