@@ -78,7 +78,7 @@ script SafariZone_EventScript_LureStation {
 
 script SafariZone_EventScript_TryBuyLure {
     special(GetSafariLureStatus)
-    if (var(VAR_RESULT) == var(VAR_0x8004)) {
+    if (var(VAR_RESULT) == value(VAR_0x8004)) {
         if (var(VAR_0x8005) >= 15) {
             msgbox("{STR_VAR_1} is already at the\n15:00 maximum duration!", MSGBOX_DEFAULT)
             hidemoneybox
