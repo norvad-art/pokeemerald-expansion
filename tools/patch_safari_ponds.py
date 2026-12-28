@@ -153,8 +153,8 @@ if __name__ == "__main__":
         ],
         palette=POND_PALETTE,
         custom_tiles={
-            "A": 0x3310,  # Metatile 0x310 + elevation 3, collision 0 (or 0x0310 if elevation 0)
-            "B": 0x3318,  # Metatile 0x318 + elevation 3, collision 0 (or 0x0318 if elevation 0)
+            "A": 0x3710,  # Metatile 0x310 + elevation 3 (0x3000) + solid collision 1 (0x0400)
+            "B": 0x3718,  # Metatile 0x318 + elevation 3 (0x3000) + solid collision 1 (0x0400)
         },
     )
     save_grid("data/layouts/SafariZone_South/map.bin", south_grid)
