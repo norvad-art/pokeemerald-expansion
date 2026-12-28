@@ -25,6 +25,7 @@
 #include "window.h"
 #include "line_break.h"
 #include "constants/battle_anim.h"
+#include "constants/items.h"
 #include "constants/party_menu.h"
 #include "constants/songs.h"
 #include "constants/trainers.h"
@@ -39,7 +40,7 @@ static void SafariHandleIntroTrainerBallThrow(enum BattlerId battler);
 static void SafariHandleEndLinkBattle(enum BattlerId battler);
 
 static void SafariBufferRunCommand(enum BattlerId battler);
-static void CompleteWhenChosePokeblock(enum BattlerId battler);
+// static void CompleteWhenChosePokeblock(enum BattlerId battler);
 static void WaitForMonSelection(enum BattlerId battler);
 
 static void (*const sSafariBufferCommands[CONTROLLER_CMDS_COUNT])(enum BattlerId battler) =
