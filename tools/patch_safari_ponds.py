@@ -138,18 +138,24 @@ def apply_ascii_patch(grid, x0, y0, ascii_rows, palette, ground_tile=0x3001, gra
 if __name__ == "__main__":
     # Area 1 (SafariZone_South):
     # - 6x3 pond at x: 21..26, y: 29..31 (with clean 0x3002 bottom lip auto-placed on y: 32)
+    # - Pokeblock Feeder at x: 28, y: 28 (top: 0x3310) & y: 29 (bottom: 0x3318)
     south_grid = load_grid("data/layouts/SafariZone_South/map.bin")
     apply_ascii_patch(
         south_grid,
         x0=21,
-        y0=29,
+        y0=28,
         ascii_rows=[
-            "~~~~~~",  # y = 29 (Top grassy shore)
-            "~~~~~~",  # y = 30 (Open surfable/fishable water)
-            "~~~~~~",  # y = 31 (Open surfable/fishable water; y = 32 gets clean 0x3002 lip)
-            "______",  # y = 32 (Filled with LIP_L / LIP_M by row above)
+            "_______A",  # y = 28 (x=28 -> Feeder top 0x3310)
+            "~~~~~~_B",  # y = 29 (x=21..26 -> Pond top shore, x=28 -> Feeder bottom 0x3318)
+            "~~~~~~__",  # y = 30 (x=21..26 -> Open surfable/fishable water)
+            "~~~~~~__",  # y = 31 (x=21..26 -> Open surfable/fishable water; y=32 gets 0x3002 lip)
+            "________",  # y = 32 (Filled with LIP_L / LIP_M by row above)
         ],
         palette=POND_PALETTE,
+        custom_tiles={
+            "A": 0x3310,  # Metatile 0x310 + elevation 3, collision 0 (or 0x0310 if elevation 0)
+            "B": 0x3318,  # Metatile 0x318 + elevation 3, collision 0 (or 0x0318 if elevation 0)
+        },
     )
     save_grid("data/layouts/SafariZone_South/map.bin", south_grid)
     print("Patched SafariZone_South successfully.")
