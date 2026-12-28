@@ -30,6 +30,8 @@ static bool32 Fishing_CheckMoreDots(struct Task *);
 static bool32 Fishing_MonOnHook(struct Task *);
 static bool32 Fishing_StartEncounter(struct Task *);
 static bool32 Fishing_NotEvenNibble(struct Task *);
+// Add forward declaration alongside Fishing_NotEvenNibble:
+static bool32 Fishing_AutoRecast(struct Task *);
 static bool32 Fishing_GotAway(struct Task *);
 static bool32 Fishing_NoMon(struct Task *);
 static bool32 Fishing_PutRodAway(struct Task *);
@@ -101,6 +103,7 @@ enum
     FISHING_MON_ON_HOOK,
     FISHING_START_ENCOUNTER,
     FISHING_NOT_EVEN_NIBBLE,
+    FISHING_AUTO_RECAST,
     FISHING_GOT_AWAY,
     FISHING_NO_MON,
     FISHING_PUT_ROD_AWAY,
@@ -123,6 +126,7 @@ static bool32 (*const sFishingStateFuncs[])(struct Task *) =
     [FISHING_MON_ON_HOOK]           = Fishing_MonOnHook,
     [FISHING_START_ENCOUNTER]       = Fishing_StartEncounter,
     [FISHING_NOT_EVEN_NIBBLE]       = Fishing_NotEvenNibble,
+    [FISHING_AUTO_RECAST]           = Fishing_AutoRecast,
     [FISHING_GOT_AWAY]              = Fishing_GotAway,
     [FISHING_NO_MON]                = Fishing_NoMon,
     [FISHING_PUT_ROD_AWAY]          = Fishing_PutRodAway,
@@ -163,19 +167,9 @@ static bool32 Fishing_Init(struct Task *task)
 static bool32 Fishing_GetRodOut(struct Task *task)
 {
     struct ObjectEvent *playerObjEvent;
-    const s16 minRounds1[] = {
-        [OLD_ROD]   = 1,
-        [GOOD_ROD]  = 1,
-        [SUPER_ROD] = 1
-    };
-    const s16 minRounds2[] = {
-        [OLD_ROD]   = 1,
-        [GOOD_ROD]  = 3,
-        [SUPER_ROD] = 6
-    };
 
     task->tRoundsPlayed = 0;
-    task->tMinRoundsRequired = minRounds1[task->tFishingRod] + (Random() % minRounds2[task->tFishingRod]);
+    task->tMinRoundsRequired = 1;
     task->tPlayerGfxId = gObjectEvents[gPlayerAvatar.objectEventId].graphicsId;
     playerObjEvent = &gObjectEvents[gPlayerAvatar.objectEventId];
     ObjectEventClearHeldMovementIfActive(playerObjEvent);
@@ -198,19 +192,11 @@ static bool32 Fishing_WaitBeforeDots(struct Task *task)
 
 static bool32 Fishing_InitDots(struct Task *task)
 {
-    u32 randVal;
-
     LoadMessageBoxAndFrameGfx(0, TRUE);
     task->tStep = FISHING_SHOW_DOTS;
     task->tFrameCounter = 0;
     task->tNumDots = 0;
-    randVal = Random();
-    randVal %= 10;
-    task->tDotsRequired = randVal + 1;
-    if (task->tRoundsPlayed == 0)
-        task->tDotsRequired = randVal + 4;
-    if (task->tDotsRequired >= 10)
-        task->tDotsRequired = 10;
+    task->tDotsRequired = (Random() % 3) + 1;
     return TRUE;
 }
 
@@ -220,14 +206,12 @@ static bool32 Fishing_ShowDots(struct Task *task)
 
     AlignFishingAnimationFrames();
     task->tFrameCounter++;
-    if (JOY_NEW(A_BUTTON))
+    if (JOY_NEW(A_BUTTON | B_BUTTON))
     {
         if (!DoesFishingMinigameAllowCancel())
             return FALSE;
 
-        task->tStep = FISHING_NOT_EVEN_NIBBLE;
-        if (task->tRoundsPlayed != 0)
-            task->tStep = FISHING_GOT_AWAY;
+        task->tStep = FISHING_GOT_AWAY;
         return TRUE;
     }
     else
@@ -312,9 +296,9 @@ static bool32 Fishing_ChangeMinigame(struct Task *task)
 static bool32 Fishing_WaitForA(struct Task *task)
 {
     const s16 reelTimeouts[3] = {
-        [OLD_ROD]   = 36,
-        [GOOD_ROD]  = 33,
-        [SUPER_ROD] = 30
+        [OLD_ROD]   = 150,
+        [GOOD_ROD]  = 150,
+        [SUPER_ROD] = 150
     };
 
     AlignFishingAnimationFrames();
@@ -326,6 +310,7 @@ static bool32 Fishing_WaitForA(struct Task *task)
     return FALSE;
 }
 
+
 static bool32 Fishing_APressNoMinigame(struct Task *task)
 {
     AlignFishingAnimationFrames();
@@ -335,17 +320,13 @@ static bool32 Fishing_APressNoMinigame(struct Task *task)
 }
 
 // Determine if we're going to play the dot game again
+// Hook immediately after the first successful bite
 static bool32 Fishing_CheckMoreDots(struct Task *task)
 {
-    const s16 moreDotsChance[][2] =
-    {
-        [OLD_ROD]   = {0, 0},
-        [GOOD_ROD]  = {40, 10},
-        [SUPER_ROD] = {70, 30}
-    };
-
     AlignFishingAnimationFrames();
     task->tStep = FISHING_MON_ON_HOOK;
+    return FALSE;
+    }
     if (task->tRoundsPlayed < task->tMinRoundsRequired)
     {
         task->tStep = FISHING_INIT_DOTS;
@@ -414,8 +395,27 @@ static bool32 Fishing_NotEvenNibble(struct Task *task)
     StartSpriteAnim(&gSprites[gPlayerAvatar.spriteId], GetFishingNoCatchDirectionAnimNum(GetPlayerFacingDirection()));
     FillWindowPixelBuffer(0, PIXEL_FILL(1));
     AddTextPrinterParameterized2(0, FONT_NORMAL, sText_NotEvenANibble, 1, 0, TEXT_COLOR_DARK_GRAY, TEXT_COLOR_WHITE, TEXT_COLOR_LIGHT_GRAY);
-    task->tStep = FISHING_NO_MON;
+    task->tStep = FISHING_AUTO_RECAST;
     return TRUE;
+}
+
+static bool32 Fishing_AutoRecast(struct Task *task)
+{
+    AlignFishingAnimationFrames();
+    RunTextPrinters();
+    if (!IsTextPrinterActiveOnWindow(0))
+    {
+        if (!DoesCurrentMapHaveFishingMons())
+        {
+            task->tStep = FISHING_PUT_ROD_AWAY;
+            return FALSE;
+        }
+        task->tRoundsPlayed = 0;
+        task->tFrameCounter = 0;
+        StartSpriteAnim(&gSprites[gPlayerAvatar.spriteId], GetFishingDirectionAnimNum(GetPlayerFacingDirection()));
+        task->tStep = FISHING_INIT_DOTS;
+    }
+    return FALSE;
 }
 
 static bool32 Fishing_GotAway(struct Task *task)
