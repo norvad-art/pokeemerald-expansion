@@ -652,6 +652,5 @@ gSpecials::
 	def_special BufferIncubatorEggSlot
 	def_special DepositPartyEggToIncubator
 	def_special WithdrawIncubatorEggToParty
-
-
-
+	def_special GetSafariLureStatus
+	def_special ActivateOrExtendSafariLure
