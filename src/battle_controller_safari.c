@@ -192,25 +192,6 @@ static void SafariSetBattleEndCallbacks(enum BattlerId battler)
     }
 }
 
-static void SafariOpenPokeblockCase(enum BattlerId battler)
-{
-    if (!gPaletteFade.active)
-    {
-        gBattlerControllerFuncs[battler] = CompleteWhenChosePokeblock;
-        CloseMainBattleScreen();
-        OpenPokeblockCaseInBattle();
-    }
-}
-
-static void CompleteWhenChosePokeblock(enum BattlerId battler)
-{
-    if (gMain.callback2 == BattleMainCB2 && !gPaletteFade.active)
-    {
-        BtlController_EmitOneReturnValue(battler, B_COMM_TO_ENGINE, gSpecialVar_ItemId);
-        BtlController_Complete(battler);
-    }
-}
-
 static void OpenPartyMenuToChooseMon(enum BattlerId battler)
 {
     if (!gPaletteFade.active)
@@ -298,10 +279,10 @@ static void SafariHandleChooseAction(enum BattlerId battler)
 
 static void SafariHandleChooseItem(enum BattlerId battler)
 {
-    BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
-    gBattlerControllerFuncs[battler] = SafariOpenPokeblockCase;
-    gBattlerInMenuId = battler;
+    BtlController_EmitOneReturnValue(battler, B_COMM_TO_ENGINE, ITEM_RAZZ_BERRY);
+    BtlController_Complete(battler);
 }
+
 
 static void SafariHandleChoosePokemon(enum BattlerId battler)
 {
