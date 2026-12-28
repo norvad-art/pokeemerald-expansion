@@ -58,7 +58,7 @@ void ActivateOrExtendSafariLure(void);
 def patch_safari_zone_c() -> None:
     hunk_includes = (
         '#include "constants/map_groups.h"\n',
-        '#include "characters.h"\n#include "constants/map_groups.h"\n#include "constants/maps.h"\n',
+        '#include "constants/characters.h"\n#include "constants/map_groups.h"\n#include "constants/maps.h"\n',
     )
 
     hunk_state = (
