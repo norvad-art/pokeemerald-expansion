@@ -326,20 +326,7 @@ static bool32 Fishing_CheckMoreDots(struct Task *task)
     AlignFishingAnimationFrames();
     task->tStep = FISHING_MON_ON_HOOK;
     return FALSE;
-    }
-    if (task->tRoundsPlayed < task->tMinRoundsRequired)
-    {
-        task->tStep = FISHING_INIT_DOTS;
-    }
-    else if (task->tRoundsPlayed < 2)
-    {
-        // probability of having to play another round
-        s16 probability = Random() % 100;
-
-        if (moreDotsChance[task->tFishingRod][task->tRoundsPlayed] > probability)
-            task->tStep = FISHING_INIT_DOTS;
-    }
-    return FALSE;
+}
 
 static bool32 Fishing_MonOnHook(struct Task *task)
 {
@@ -401,6 +388,11 @@ static bool32 Fishing_NotEvenNibble(struct Task *task)
 static bool32 Fishing_AutoRecast(struct Task *task)
 {
     AlignFishingAnimationFrames();
+    if (JOY_NEW(B_BUTTON))
+    {
+        task->tStep = FISHING_PUT_ROD_AWAY;
+        return FALSE;
+    }
     RunTextPrinters();
     if (!IsTextPrinterActiveOnWindow(0))
     {
@@ -411,6 +403,7 @@ static bool32 Fishing_AutoRecast(struct Task *task)
         }
         task->tRoundsPlayed = 0;
         task->tFrameCounter = 0;
+        FillWindowPixelBuffer(0, PIXEL_FILL(1));
         StartSpriteAnim(&gSprites[gPlayerAvatar.spriteId], GetFishingDirectionAnimNum(GetPlayerFacingDirection()));
         task->tStep = FISHING_INIT_DOTS;
     }
