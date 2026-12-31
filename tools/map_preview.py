@@ -27,7 +27,6 @@ TILESET_DIR_OVERRIDES = {
     "gTileset_MtEmber": "mt_ember",
 }
 
-
 def tileset_symbol_to_dir(symbol, category):
     if not symbol or symbol == "0":
         return None
@@ -50,7 +49,6 @@ def tileset_symbol_to_dir(symbol, category):
                 return candidate
     return direct
 
-
 def get_version_specs(layout_version):
     if layout_version == "frlg":
         return {
@@ -66,7 +64,6 @@ def get_version_specs(layout_version):
         "sec_pal_end": 13,
     }
 
-
 def load_jasc_pal(pal_path):
     if not pal_path or not pal_path.exists():
         return [(0, 0, 0, 255)] * 16
@@ -79,7 +76,6 @@ def load_jasc_pal(pal_path):
     while len(colors) < 16:
         colors.append((0, 0, 0, 255))
     return colors[:16]
-
 
 def load_palettes(pri_dir, sec_dir, specs):
     pals = []
@@ -94,13 +90,11 @@ def load_palettes(pri_dir, sec_dir, specs):
         pals.append([(0, 0, 0, 255)] * 16)
     return pals
 
-
 def load_tileset_image(png_path):
     img = Image.open(png_path)
     if img.mode != "P":
         img = img.convert("P")
     return img
-
 
 def slice_8x8_tiles(img):
     w, h = img.size
@@ -131,7 +125,6 @@ def render_8x8(tile_idx, pal_idx, xflip, yflip, pri_tiles, sec_tiles, pals, num_
                 out_px.append(pal[c])
     out.putdata(out_px)
     return out
-
 
 def render_metatile(meta_id, pri_meta, sec_meta, pri_tiles, sec_tiles, pals, specs):
     num_pri_meta = specs["num_metatiles_primary"]
@@ -164,7 +157,6 @@ def render_metatile(meta_id, pri_meta, sec_meta, pri_tiles, sec_tiles, pals, spe
             canvas.alpha_composite(tile_img, offsets[q])
     return canvas
 
-
 def build_metatile_cache(pri_dir, sec_dir, specs):
     pals = load_palettes(pri_dir, sec_dir, specs)
     pri_tiles = slice_8x8_tiles(load_tileset_image(pri_dir / "tiles.png"))
@@ -188,11 +180,10 @@ def build_metatile_cache(pri_dir, sec_dir, specs):
         cache[num_pri_meta + m] = render_metatile(num_pri_meta + m, pri_meta, sec_meta, pri_tiles, sec_tiles, pals, specs)
     return cache
 
-
-def render_map_png(map_bin_path, width, height, out_png_path, cache, draw_grid=True):
+def render_map_png(map_bin_path, width, height, out_png_path, cache, draw_grid=True, show_hex_ids=False, scale=1):
     data = Path(map_bin_path).read_bytes()
     expected_bytes = width * height * 2
-    print(f"{map_bin_path}: {len(data)} bytes ({width}x{height})")
+    print(f"{map_bin_path}: {len(data)} bytes ({width}x{height}) | scale={scale}x | hex_ids={show_hex_ids}")
     if len(data) < expected_bytes:
         raise ValueError(f"{map_bin_path}: expected {expected_bytes} bytes, got {len(data)}")
 
@@ -206,24 +197,44 @@ def render_map_png(map_bin_path, width, height, out_png_path, cache, draw_grid=T
             if tile_img:
                 img.paste(tile_img, (x * 16, y * 16))
 
-    if draw_grid:
+    tile_px = 16 * scale
+    if scale > 1:
+        img = img.resize((width * tile_px, height * tile_px), Image.Resampling.NEAREST)
+
+    if draw_grid or show_hex_ids:
         overlay = Image.new("RGBA", img.size, (0, 0, 0, 0))
         draw = ImageDraw.Draw(overlay)
-        for x in range(0, width + 1):
-            alpha = 140 if x % 5 == 0 else 45
-            draw.line([(x * 16, 0), (x * 16, height * 16)], fill=(255, 255, 255, alpha), width=1)
-        for y in range(0, height + 1):
-            alpha = 140 if y % 5 == 0 else 45
-            draw.line([(0, y * 16), (width * 16, y * 16)], fill=(255, 255, 255, alpha), width=1)
-        for x in range(0, width, 5):
-            draw.text((x * 16 + 2, 1), str(x), fill=(255, 255, 0, 230))
-        for y in range(5, height, 5):
-            draw.text((2, y * 16 + 1), str(y), fill=(255, 255, 0, 230))
+
+        if draw_grid:
+            for x in range(0, width + 1):
+                alpha = 150 if x % 5 == 0 else 55
+                draw.line([(x * tile_px, 0), (x * tile_px, height * tile_px)], fill=(255, 255, 255, alpha), width=1)
+            for y in range(0, height + 1):
+                alpha = 150 if y % 5 == 0 else 55
+                draw.line([(0, y * tile_px), (width * tile_px, y * tile_px)], fill=(255, 255, 255, alpha), width=1)
+            for x in range(0, width, 5):
+                draw.text((x * tile_px + 2, 1), str(x), fill=(255, 255, 0, 235), stroke_width=1, stroke_fill=(0, 0, 0, 220))
+            for y in range(5, height, 5):
+                draw.text((2, y * tile_px + 1), str(y), fill=(255, 255, 0, 235), stroke_width=1, stroke_fill=(0, 0, 0, 220))
+
+        if show_hex_ids:
+            tx_off = 3 if scale > 1 else 1
+            ty_off = (tile_px - 12) if scale > 1 else 3
+            for y in range(height):
+                for x in range(width):
+                    meta_id = grid[y * width + x] & 0x03FF
+                    draw.text(
+                        (x * tile_px + tx_off, y * tile_px + ty_off),
+                        f"{meta_id:03X}",
+                        fill=(255, 255, 255, 235),
+                        stroke_width=1,
+                        stroke_fill=(0, 0, 0, 230),
+                    )
+
         img = Image.alpha_composite(img, overlay)
 
     img.save(out_png_path)
     print(f"Saved {out_png_path}")
-
 
 def render_tileset_reference(out_png_path, cache):
     if not cache:
@@ -244,7 +255,6 @@ def render_tileset_reference(out_png_path, cache):
     sheet.save(out_png_path)
     print(f"Saved {out_png_path}")
 
-
 def find_layout(layouts_data, identifier):
     target = identifier.strip().lower()
     for entry in layouts_data["layouts"]:
@@ -258,12 +268,13 @@ def find_layout(layouts_data, identifier):
             return entry
     raise KeyError(f"Layout '{identifier}' not found in {LAYOUTS_JSON}")
 
-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Render Emerald/FRLG map layout previews from layouts.json.")
     parser.add_argument("layout", nargs="?", default="LittlerootTown", help="Layout ID, name, or folder")
     parser.add_argument("--no-grid", action="store_true", help="Disable coordinate grid overlay")
     parser.add_argument("--no-ref", action="store_true", help="Skip generating the tileset reference sheet")
+    parser.add_argument("--hex-ids", action="store_true", help="Overlay 3-digit hex metatile IDs on every tile")
+    parser.add_argument("--scale", type=int, choices=[1, 2], default=1, help="Upscale factor (1 or 2)")
     args = parser.parse_args()
 
     layouts_data = json.loads(LAYOUTS_JSON.read_text(encoding="utf-8"))
@@ -291,6 +302,8 @@ if __name__ == "__main__":
             out_dir / f"preview_{folder_name}.png",
             cache,
             draw_grid=not args.no_grid,
+            show_hex_ids=args.hex_ids,
+            scale=args.scale,
         )
     else:
         raise FileNotFoundError(f"Blockdata file not found: {bin_path}")
