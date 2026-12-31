@@ -307,6 +307,8 @@ if __name__ == "__main__":
     is_frlg = version == "frlg"
     pri_dir = tileset_symbol_to_dir(layout["primary_tileset"], "primary", is_frlg=is_frlg)
     sec_dir = tileset_symbol_to_dir(layout["secondary_tileset"], "secondary", is_frlg=is_frlg)
+    specs = get_version_specs(version)
+
 
     print(f"Layout: {layout['id']} ({version}) | Primary: {pri_dir} | Secondary: {sec_dir}")
 
