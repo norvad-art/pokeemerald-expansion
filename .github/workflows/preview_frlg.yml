@@ -1,0 +1,36 @@
+name: Preview FRLG Maps (PNG)
+on:
+  workflow_dispatch:
+    inputs:
+      layout_ids:
+        description: "Space-separated FRLG Layout IDs (e.g., LAYOUT_PALLET_TOWN LAYOUT_VIRIDIAN_CITY)"
+        required: true
+        default: "LAYOUT_PALLET_TOWN"
+      draw_grid:
+        description: "Overlay coordinate grid"
+        type: boolean
+        default: true
+
+jobs:
+  render-frlg-previews:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      - name: Install Pillow
+        run: python3 -m pip install --quiet pillow
+
+      - name: Render FRLG Map Previews
+        run: |
+          GRID_FLAG=""
+          if [ "${{ github.event.inputs.draw_grid }}" = "false" ]; then
+            GRID_FLAG="--no-grid"
+          fi
+          python3 tools/frlg_preview.py ${{ github.event.inputs.layout_ids }} $GRID_FLAG
+
+      - name: Upload FRLG Preview PNGs
+        uses: actions/upload-artifact@v4
+        with:
+          name: frlg-map-previews
+          path: map_previews/*.png
