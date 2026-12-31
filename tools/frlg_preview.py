@@ -250,6 +250,26 @@ def render_map_png(layout, out_png_path, cache, draw_grid=True):
     print(f"Saved {out_png_path} ({width}x{height})")
 
 
+def render_tileset_reference(out_png_path, cache):
+    if not cache:
+        return
+    cols = 16
+    max_id = max(cache.keys())
+    rows = (max_id // cols) + 1
+    cell_w, cell_h = 44, 30
+    sheet = Image.new("RGBA", (cols * cell_w, rows * cell_h), (28, 28, 34, 255))
+    draw = ImageDraw.Draw(sheet)
+    for meta_id, tile_img in sorted(cache.items()):
+        r = meta_id // cols
+        c = meta_id % cols
+        px = c * cell_w + 14
+        py = r * cell_h + 11
+        sheet.paste(tile_img, (px, py))
+        draw.text((c * cell_w + 3, r * cell_h + 1), f"{meta_id:03X}", fill=(220, 220, 220, 255))
+    sheet.save(out_png_path)
+    print(f"Saved {out_png_path}")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Render FRLG map previews from layouts.json")
     parser.add_argument(
@@ -258,6 +278,7 @@ def main():
         help="One or more layout IDs (space- or comma-separated)",
     )
     parser.add_argument("--no-grid", action="store_true", help="Disable coordinate grid overlay")
+    parser.add_argument("--no-tileset-ref", action="store_true", help="Disable tileset reference PNGs")
     parser.add_argument("--out-dir", default="map_previews", help="Output directory for PNGs")
     args = parser.parse_args()
 
@@ -290,6 +311,10 @@ def main():
         cache_key = (pri_dir, sec_dir)
         if cache_key not in cache_pool:
             cache_pool[cache_key] = build_metatile_cache(pri_dir, sec_dir)
+            if not args.no_tileset_ref:
+                sec_tag = f"_{sec_dir.name}" if sec_dir else ""
+                ref_path = out_dir / f"preview_tileset_{pri_dir.name}{sec_tag}.png"
+                render_tileset_reference(ref_path, cache_pool[cache_key])
 
         folder_name = Path(layout["blockdata_filepath"]).parent.name
         out_path = out_dir / f"preview_{folder_name}.png"
