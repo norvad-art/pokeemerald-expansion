@@ -3,11 +3,15 @@ on:
   workflow_dispatch:
     inputs:
       layout_ids:
-        description: "Space-separated FRLG Layout IDs (e.g., LAYOUT_PALLET_TOWN LAYOUT_VIRIDIAN_CITY)"
+        description: "Space- or comma-separated FRLG Layout IDs (e.g., LAYOUT_PALLET_TOWN LAYOUT_VIRIDIAN_CITY)"
         required: true
         default: "LAYOUT_PALLET_TOWN"
       draw_grid:
         description: "Overlay coordinate grid"
+        type: boolean
+        default: true
+      tileset_ref:
+        description: "Generate tileset metatile reference sheet"
         type: boolean
         default: true
 
@@ -23,14 +27,18 @@ jobs:
 
       - name: Render FRLG Map Previews
         run: |
-          GRID_FLAG=""
+          FLAGS=""
           if [ "${{ github.event.inputs.draw_grid }}" = "false" ]; then
-            GRID_FLAG="--no-grid"
+            FLAGS="$FLAGS --no-grid"
           fi
-          python3 tools/frlg_preview.py ${{ github.event.inputs.layout_ids }} $GRID_FLAG
+          if [ "${{ github.event.inputs.tileset_ref }}" = "false" ]; then
+            FLAGS="$FLAGS --no-tileset-ref"
+          fi
+          python3 tools/frlg_preview.py ${{ github.event.inputs.layout_ids }} $FLAGS
 
       - name: Upload FRLG Preview PNGs
         uses: actions/upload-artifact@v4
         with:
           name: frlg-map-previews
           path: map_previews/*.png
+          if-no-files-found: error
