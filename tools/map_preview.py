@@ -106,25 +106,34 @@ def load_palettes(pri_dir, sec_dir, specs):
 
 def load_tileset_image(png_path):
     img = Image.open(png_path)
-    # Preserve raw index values for both paletted ('P') and 8-bit grayscale ('L') tilesets
-    if img.mode not in ("P", "L"):
-        img = img.convert("L")
+    print(f"Loaded {png_path}: mode={img.mode}, size={img.size}, info={list(img.info.keys())}")
     return img
 
 def slice_8x8_tiles(img):
     w, h = img.size
+    if img.mode == "P":
+        # Indexed PNG: raw pixel values are already 0..15 (or 0..255)
+        raw_img = img
+        transform = lambda v: v & 0x0F
+    else:
+        # Grayscale ('L') or RGB/RGBA: gbagfx saves 4bpp grayscale as 0=index 0 .. 255=index 15
+        # OR 255=index 0 .. 0=index 15 depending on PNG sBIT/invert
+        raw_img = img.convert("L")
+        lo, hi = raw_img.getextrema()
+        print(f"  Grayscale extrema: min={lo}, max={hi}")
+        if hi <= 15:
+            transform = lambda v: v & 0x0F
+        else:
+            # Map 0..255 -> 0..15 by rounding to nearest multiple of 17
+            transform = lambda v: round(v / 17) & 0x0F
+
     tiles = []
-    # In 8-bit grayscale PNGs saved from 4bpp, pixel values may be 0..15 or scaled 0..255
-    extrema = img.getextrema()
-    shift = 4 if (img.mode == "L" and extrema[1] > 15) else 0
     for ty in range(0, h, 8):
         for tx in range(0, w, 8):
-            crop = img.crop((tx, ty, tx + 8, ty + 8))
-            raw = list(crop.getdata())
-            if shift:
-                raw = [(v >> shift) & 0x0F for v in raw]
-            tiles.append(raw)
+            crop = raw_img.crop((tx, ty, tx + 8, ty + 8))
+            tiles.append([transform(v) for v in crop.getdata()])
     return tiles
+
 def render_8x8(tile_idx, pal_idx, xflip, yflip, pri_tiles, sec_tiles, pals, num_pri_tiles, transparent=False):
     if tile_idx < num_pri_tiles:
         pixels = pri_tiles[tile_idx] if tile_idx < len(pri_tiles) else [0] * 64
@@ -180,13 +189,12 @@ def render_metatile(meta_id, pri_meta, sec_meta, pri_tiles, sec_tiles, pals, spe
 
 def build_metatile_cache(pri_dir, sec_dir, specs):
     pals = load_palettes(pri_dir, sec_dir, specs)
-    pri_img = load_tileset_image(pri_dir / "tiles.png")
-    pri_tiles = slice_8x8_tiles(pri_img)
+    print(f"Sample pal[0][0..3]: {pals[0][:4]} | pal[7][0..3]: {pals[7][:4]}")
+    pri_tiles = slice_8x8_tiles(load_tileset_image(pri_dir / "tiles.png"))
     pri_meta = (pri_dir / "metatiles.bin").read_bytes()
 
     if sec_dir and sec_dir.exists():
-        sec_img = load_tileset_image(sec_dir / "tiles.png")
-        sec_tiles = slice_8x8_tiles(sec_img)
+        sec_tiles = slice_8x8_tiles(load_tileset_image(sec_dir / "tiles.png"))
         sec_meta = (sec_dir / "metatiles.bin").read_bytes()
     else:
         sec_tiles = []
@@ -195,7 +203,7 @@ def build_metatile_cache(pri_dir, sec_dir, specs):
     num_pri_meta = specs["num_metatiles_primary"]
     total_pri = len(pri_meta) // 16
     total_sec = len(sec_meta) // 16
-    print(f"Tiles: pri={len(pri_tiles)} (mode={pri_img.mode}), sec={len(sec_tiles)} | Metatiles: pri={total_pri}, sec={total_sec}")
+    print(f"Tiles: pri={len(pri_tiles)}, sec={len(sec_tiles)} | Metatiles: pri={total_pri}, sec={total_sec}")
 
     cache = {}
     for m in range(total_pri):
