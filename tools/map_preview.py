@@ -56,13 +56,29 @@ def get_version_specs(layout_version):
             "num_metatiles_primary": 640,
             "pri_pal_end": 7,
             "sec_pal_end": 13,
+            "default_stride": 24,
         }
     return {
         "num_tiles_primary": 512,
         "num_metatiles_primary": 512,
         "pri_pal_end": 6,
         "sec_pal_end": 13,
+        "default_stride": 16,
     }
+
+def detect_stride(meta_bytes, expected_count, default_stride):
+    size = len(meta_bytes)
+    if size == 0:
+        return default_stride
+    if size == expected_count * 24:
+        return 24
+    if size == expected_count * 16:
+        return 16
+    if size % 24 == 0 and size % 16 != 0:
+        return 24
+    if size % 16 == 0 and size % 24 != 0:
+        return 16
+    return default_stride
 
 def load_jasc_pal(pal_path):
     if not pal_path or not pal_path.exists():
@@ -92,17 +108,24 @@ def load_palettes(pri_dir, sec_dir, specs):
 
 def load_tileset_image(png_path):
     img = Image.open(png_path)
-    if img.mode != "P":
-        img = img.convert("P")
+    # Preserve raw index values for both paletted ('P') and 8-bit grayscale ('L') tilesets
+    if img.mode not in ("P", "L"):
+        img = img.convert("L")
     return img
 
 def slice_8x8_tiles(img):
     w, h = img.size
     tiles = []
+    # In 8-bit grayscale PNGs saved from 4bpp, pixel values may be 0..15 or scaled 0..255
+    extrema = img.getextrema()
+    shift = 4 if (img.mode == "L" and extrema[1] > 15) else 0
     for ty in range(0, h, 8):
         for tx in range(0, w, 8):
             crop = img.crop((tx, ty, tx + 8, ty + 8))
-            tiles.append(list(crop.getdata()))
+            raw = list(crop.getdata())
+            if shift:
+                raw = [(v >> shift) & 0x0F for v in raw]
+            tiles.append(raw)
     return tiles
 def render_8x8(tile_idx, pal_idx, xflip, yflip, pri_tiles, sec_tiles, pals, num_pri_tiles, transparent=False):
     if tile_idx < num_pri_tiles:
@@ -126,23 +149,26 @@ def render_8x8(tile_idx, pal_idx, xflip, yflip, pri_tiles, sec_tiles, pals, num_
     out.putdata(out_px)
     return out
 
-def render_metatile(meta_id, pri_meta, sec_meta, pri_tiles, sec_tiles, pals, specs):
+def render_metatile(meta_id, pri_meta, sec_meta, pri_stride, sec_stride, pri_tiles, sec_tiles, pals, specs):
     num_pri_meta = specs["num_metatiles_primary"]
     num_pri_tiles = specs["num_tiles_primary"]
 
     if meta_id < num_pri_meta:
-        raw = pri_meta[meta_id * 16 : (meta_id + 1) * 16]
+        stride = pri_stride
+        raw = pri_meta[meta_id * stride : (meta_id + 1) * stride]
     else:
+        stride = sec_stride
         s_id = meta_id - num_pri_meta
-        raw = sec_meta[s_id * 16 : (s_id + 1) * 16]
+        raw = sec_meta[s_id * stride : (s_id + 1) * stride]
 
-    if len(raw) < 16:
+    if len(raw) < stride:
         return Image.new("RGBA", (16, 16), (255, 0, 255, 255))
 
-    entries = struct.unpack("<8H", raw)
+    num_layers = stride // 8  # 2 layers (16 bytes) or 3 layers (24 bytes)
+    entries = struct.unpack(f"<{num_layers * 4}H", raw)
     canvas = Image.new("RGBA", (16, 16))
     offsets = [(0, 0), (8, 0), (0, 8), (8, 8)]
-    for layer in range(2):
+    for layer in range(num_layers):
         for q in range(4):
             val = entries[layer * 4 + q]
             t_idx = val & 0x03FF
@@ -152,32 +178,40 @@ def render_metatile(meta_id, pri_meta, sec_meta, pri_tiles, sec_tiles, pals, spe
             tile_img = render_8x8(
                 t_idx, p_idx, xflip, yflip,
                 pri_tiles, sec_tiles, pals, num_pri_tiles,
-                transparent=(layer == 1),
+                transparent=(layer > 0),
             )
             canvas.alpha_composite(tile_img, offsets[q])
     return canvas
 
 def build_metatile_cache(pri_dir, sec_dir, specs):
     pals = load_palettes(pri_dir, sec_dir, specs)
-    pri_tiles = slice_8x8_tiles(load_tileset_image(pri_dir / "tiles.png"))
+    pri_img = load_tileset_image(pri_dir / "tiles.png")
+    pri_tiles = slice_8x8_tiles(pri_img)
     pri_meta = (pri_dir / "metatiles.bin").read_bytes()
 
     if sec_dir and sec_dir.exists():
-        sec_tiles = slice_8x8_tiles(load_tileset_image(sec_dir / "tiles.png"))
+        sec_img = load_tileset_image(sec_dir / "tiles.png")
+        sec_tiles = slice_8x8_tiles(sec_img)
         sec_meta = (sec_dir / "metatiles.bin").read_bytes()
     else:
         sec_tiles = []
         sec_meta = b""
 
-    total_pri = len(pri_meta) // 16
-    total_sec = len(sec_meta) // 16
     num_pri_meta = specs["num_metatiles_primary"]
+    pri_stride = detect_stride(pri_meta, num_pri_meta, specs["default_stride"])
+    sec_stride = detect_stride(sec_meta, 1024 - num_pri_meta, specs["default_stride"])
+    print(f"Strides: primary={pri_stride}B ({pri_stride // 8} layers), secondary={sec_stride}B ({sec_stride // 8} layers)")
+
+    total_pri = len(pri_meta) // pri_stride
+    total_sec = len(sec_meta) // sec_stride
 
     cache = {}
     for m in range(total_pri):
-        cache[m] = render_metatile(m, pri_meta, sec_meta, pri_tiles, sec_tiles, pals, specs)
+        cache[m] = render_metatile(m, pri_meta, sec_meta, pri_stride, sec_stride, pri_tiles, sec_tiles, pals, specs)
     for m in range(total_sec):
-        cache[num_pri_meta + m] = render_metatile(num_pri_meta + m, pri_meta, sec_meta, pri_tiles, sec_tiles, pals, specs)
+        cache[num_pri_meta + m] = render_metatile(
+            num_pri_meta + m, pri_meta, sec_meta, pri_stride, sec_stride, pri_tiles, sec_tiles, pals, specs
+        )
     return cache
 
 def render_map_png(map_bin_path, width, height, out_png_path, cache, draw_grid=True, show_hex_ids=False, scale=1):
