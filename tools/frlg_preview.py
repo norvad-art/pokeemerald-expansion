@@ -211,7 +211,7 @@ def build_metatile_cache(pri_dir, sec_dir):
     return cache
 
 
-def render_map_png(layout, out_png_path, cache, draw_grid=True):
+def render_map_png(layout, out_png_path, cache, draw_grid=True, show_hex_ids=False, upscale_2x=False):
     width = layout["width"]
     height = layout["height"]
     map_bin_path = Path(layout["blockdata_filepath"])
@@ -231,23 +231,50 @@ def render_map_png(layout, out_png_path, cache, draw_grid=True):
             if tile_img:
                 img.paste(tile_img, (x * 16, y * 16))
 
-    if draw_grid:
+    scale = 2 if upscale_2x else 1
+    if upscale_2x:
+        img = img.resize((width * 16 * scale, height * 16 * scale), resample=Image.NEAREST)
+
+    cell_px = 16 * scale
+
+    if draw_grid or show_hex_ids:
         overlay = Image.new("RGBA", img.size, (0, 0, 0, 0))
         draw = ImageDraw.Draw(overlay)
-        for x in range(0, width + 1):
-            alpha = 140 if x % 5 == 0 else 45
-            draw.line([(x * 16, 0), (x * 16, height * 16)], fill=(255, 255, 255, alpha), width=1)
-        for y in range(0, height + 1):
-            alpha = 140 if y % 5 == 0 else 45
-            draw.line([(0, y * 16), (width * 16, y * 16)], fill=(255, 255, 255, alpha), width=1)
-        for x in range(0, width, 5):
-            draw.text((x * 16 + 2, 1), str(x), fill=(255, 255, 0, 230))
-        for y in range(5, height, 5):
-            draw.text((2, y * 16 + 1), str(y), fill=(255, 255, 0, 230))
+
+        if draw_grid:
+            for x in range(0, width + 1):
+                alpha = 150 if x % 5 == 0 else 55
+                draw.line([(x * cell_px, 0), (x * cell_px, height * cell_px)], fill=(255, 255, 255, alpha), width=1)
+            for y in range(0, height + 1):
+                alpha = 150 if y % 5 == 0 else 55
+                draw.line([(0, y * cell_px), (width * cell_px, y * cell_px)], fill=(255, 255, 255, alpha), width=1)
+
+        if show_hex_ids:
+            for y in range(height):
+                for x in range(width):
+                    meta_id = grid[y * width + x] & 0x03FF
+                    label = f"{meta_id:03X}"
+                    tx = x * cell_px + (4 if upscale_2x else 1)
+                    ty = y * cell_px + (10 if upscale_2x else 3)
+                    # Draw 1px dark outline so hex text stays readable over light and dark tiles
+                    for ox, oy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                        draw.text((tx + ox, ty + oy), label, fill=(0, 0, 0, 220))
+                    draw.text((tx, ty), label, fill=(255, 255, 255, 245))
+
+        if draw_grid:
+            for x in range(0, width, 5):
+                tx = x * cell_px + 2
+                draw.text((tx + 1, 2), str(x), fill=(0, 0, 0, 220))
+                draw.text((tx, 1), str(x), fill=(255, 255, 0, 245))
+            for y in range(5, height, 5):
+                ty = y * cell_px + 1
+                draw.text((3, ty + 1), str(y), fill=(0, 0, 0, 220))
+                draw.text((2, ty), str(y), fill=(255, 255, 0, 245))
+
         img = Image.alpha_composite(img, overlay)
 
     img.save(out_png_path)
-    print(f"Saved {out_png_path} ({width}x{height})")
+    print(f"Saved {out_png_path} ({width}x{height}, scale={scale}x)")
 
 
 def render_tileset_reference(out_png_path, cache):
@@ -279,6 +306,8 @@ def main():
     )
     parser.add_argument("--no-grid", action="store_true", help="Disable coordinate grid overlay")
     parser.add_argument("--no-tileset-ref", action="store_true", help="Disable tileset reference PNGs")
+    parser.add_argument("--show-hex-ids", action="store_true", help="Overlay metatile hex IDs on each grid cell")
+    parser.add_argument("--upscale-2x", action="store_true", help="Upscale map preview to 2x (nearest neighbor)")
     parser.add_argument("--out-dir", default="map_previews", help="Output directory for PNGs")
     args = parser.parse_args()
 
@@ -318,7 +347,14 @@ def main():
 
         folder_name = Path(layout["blockdata_filepath"]).parent.name
         out_path = out_dir / f"preview_{folder_name}.png"
-        render_map_png(layout, out_path, cache_pool[cache_key], draw_grid=not args.no_grid)
+        render_map_png(
+            layout,
+            out_path,
+            cache_pool[cache_key],
+            draw_grid=not args.no_grid,
+            show_hex_ids=args.show_hex_ids,
+            upscale_2x=args.upscale_2x,
+        )
         rendered_count += 1
 
     if rendered_count == 0:
