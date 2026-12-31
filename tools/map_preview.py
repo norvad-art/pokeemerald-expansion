@@ -80,12 +80,14 @@ def load_jasc_pal(pal_path):
     return colors[:16]
 
 def load_palettes(pri_dir, sec_dir, specs):
+    is_frlg = specs["pri_pal_end"] == 7
     pals = []
     for i in range(specs["pri_pal_end"]):
         pals.append(load_jasc_pal(pri_dir / "palettes" / f"{i:02d}.pal"))
     for i in range(specs["pri_pal_end"], specs["sec_pal_end"]):
         if sec_dir:
-            pals.append(load_jasc_pal(sec_dir / "palettes" / f"{i:02d}.pal"))
+            sec_idx = (i - specs["pri_pal_end"]) if is_frlg else i
+            pals.append(load_jasc_pal(sec_dir / "palettes" / f"{sec_idx:02d}.pal"))
         else:
             pals.append([(0, 0, 0, 255)] * 16)
     while len(pals) < 16:
@@ -155,9 +157,9 @@ def render_metatile(meta_id, pri_meta, sec_meta, pri_tiles, sec_tiles, pals, spe
 
     if len(raw) < 16:
         return Image.new("RGBA", (16, 16), (255, 0, 255, 255))
-        
+
     entries = struct.unpack("<8H", raw)
-    canvas = Image.new("RGBA", (16, 16), pals[0][0])
+    canvas = Image.new("RGBA", (16, 16))
     offsets = [(0, 0), (8, 0), (0, 8), (8, 8)]
     for layer in range(2):
         for q in range(4):
@@ -169,11 +171,10 @@ def render_metatile(meta_id, pri_meta, sec_meta, pri_tiles, sec_tiles, pals, spe
             tile_img = render_8x8(
                 t_idx, p_idx, xflip, yflip,
                 pri_tiles, sec_tiles, pals, num_pri_tiles,
-                transparent=True,
+                transparent=(layer == 1),
             )
             canvas.alpha_composite(tile_img, offsets[q])
     return canvas
-
 
 def build_metatile_cache(pri_dir, sec_dir, specs):
     is_frlg = specs["num_tiles_primary"] == 640
