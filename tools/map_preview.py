@@ -64,20 +64,6 @@ def get_version_specs(layout_version):
         "sec_pal_end": 13,
     }
 
-def detect_stride(meta_bytes, expected_count, default_stride):
-    size = len(meta_bytes)
-    if size == 0:
-        return default_stride
-    if size == expected_count * 24:
-        return 24
-    if size == expected_count * 16:
-        return 16
-    if size % 24 == 0 and size % 16 != 0:
-        return 24
-    if size % 16 == 0 and size % 24 != 0:
-        return 16
-    return default_stride
-
 def load_jasc_pal(pal_path):
     if not pal_path or not pal_path.exists():
         return [(0, 0, 0, 255)] * 16
@@ -106,26 +92,26 @@ def load_palettes(pri_dir, sec_dir, specs):
 
 def load_tileset_image(png_path):
     img = Image.open(png_path)
-    print(f"Loaded {png_path}: mode={img.mode}, size={img.size}, info={list(img.info.keys())}")
+    print(f"Loaded {png_path}: mode={img.mode}, size={img.size}")
     return img
 
-def slice_8x8_tiles(img):
+def slice_8x8_tiles(img, is_frlg=False):
     w, h = img.size
     if img.mode == "P":
-        # Indexed PNG: raw pixel values are already 0..15 (or 0..255)
         raw_img = img
-        transform = lambda v: v & 0x0F
-    else:
-        # Grayscale ('L') or RGB/RGBA: gbagfx saves 4bpp grayscale as 0=index 0 .. 255=index 15
-        # OR 255=index 0 .. 0=index 15 depending on PNG sBIT/invert
-        raw_img = img.convert("L")
-        lo, hi = raw_img.getextrema()
-        print(f"  Grayscale extrema: min={lo}, max={hi}")
-        if hi <= 15:
-            transform = lambda v: v & 0x0F
+        pal = img.getpalette() or []
+        if is_frlg and len(pal) >= 48 and pal[0] == 255 and pal[45] == 0:
+            transform = lambda v: (15 - (v & 0x0F)) & 0x0F
         else:
-            # Map 0..255 -> 0..15 by rounding to nearest multiple of 17
-            transform = lambda v: round(v / 17) & 0x0F
+            transform = lambda v: v & 0x0F
+    else:
+        raw_img = img.convert("L")
+        _, hi = raw_img.getextrema()
+        if hi <= 15:
+            transform = lambda v: (15 - v) & 0x0F if is_frlg else (v & 0x0F)
+        else:
+            # gbagfx 4bpp grayscale PNGs encode index 0 as 255 (white) and index 15 as 0 (black)
+            transform = lambda v: (15 - round(v / 17)) & 0x0F
 
     tiles = []
     for ty in range(0, h, 8):
@@ -133,7 +119,6 @@ def slice_8x8_tiles(img):
             crop = raw_img.crop((tx, ty, tx + 8, ty + 8))
             tiles.append([transform(v) for v in crop.getdata()])
     return tiles
-
 def render_8x8(tile_idx, pal_idx, xflip, yflip, pri_tiles, sec_tiles, pals, num_pri_tiles, transparent=False):
     if tile_idx < num_pri_tiles:
         pixels = pri_tiles[tile_idx] if tile_idx < len(pri_tiles) else [0] * 64
@@ -188,13 +173,15 @@ def render_metatile(meta_id, pri_meta, sec_meta, pri_tiles, sec_tiles, pals, spe
     return canvas
 
 def build_metatile_cache(pri_dir, sec_dir, specs):
+    is_frlg = specs["num_tiles_primary"] == 640
     pals = load_palettes(pri_dir, sec_dir, specs)
-    print(f"Sample pal[0][0..3]: {pals[0][:4]} | pal[7][0..3]: {pals[7][:4]}")
-    pri_tiles = slice_8x8_tiles(load_tileset_image(pri_dir / "tiles.png"))
+    pri_img = load_tileset_image(pri_dir / "tiles.png")
+    pri_tiles = slice_8x8_tiles(pri_img, is_frlg=is_frlg)
     pri_meta = (pri_dir / "metatiles.bin").read_bytes()
 
     if sec_dir and sec_dir.exists():
-        sec_tiles = slice_8x8_tiles(load_tileset_image(sec_dir / "tiles.png"))
+        sec_img = load_tileset_image(sec_dir / "tiles.png")
+        sec_tiles = slice_8x8_tiles(sec_img, is_frlg=is_frlg)
         sec_meta = (sec_dir / "metatiles.bin").read_bytes()
     else:
         sec_tiles = []
