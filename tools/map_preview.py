@@ -56,14 +56,12 @@ def get_version_specs(layout_version):
             "num_metatiles_primary": 640,
             "pri_pal_end": 7,
             "sec_pal_end": 13,
-            "default_stride": 24,
         }
     return {
         "num_tiles_primary": 512,
         "num_metatiles_primary": 512,
         "pri_pal_end": 6,
         "sec_pal_end": 13,
-        "default_stride": 16,
     }
 
 def detect_stride(meta_bytes, expected_count, default_stride):
@@ -149,26 +147,23 @@ def render_8x8(tile_idx, pal_idx, xflip, yflip, pri_tiles, sec_tiles, pals, num_
     out.putdata(out_px)
     return out
 
-def render_metatile(meta_id, pri_meta, sec_meta, pri_stride, sec_stride, pri_tiles, sec_tiles, pals, specs):
+def render_metatile(meta_id, pri_meta, sec_meta, pri_tiles, sec_tiles, pals, specs):
     num_pri_meta = specs["num_metatiles_primary"]
     num_pri_tiles = specs["num_tiles_primary"]
 
     if meta_id < num_pri_meta:
-        stride = pri_stride
-        raw = pri_meta[meta_id * stride : (meta_id + 1) * stride]
+        raw = pri_meta[meta_id * 16 : (meta_id + 1) * 16]
     else:
-        stride = sec_stride
         s_id = meta_id - num_pri_meta
-        raw = sec_meta[s_id * stride : (s_id + 1) * stride]
+        raw = sec_meta[s_id * 16 : (s_id + 1) * 16]
 
-    if len(raw) < stride:
+    if len(raw) < 16:
         return Image.new("RGBA", (16, 16), (255, 0, 255, 255))
 
-    num_layers = stride // 8  # 2 layers (16 bytes) or 3 layers (24 bytes)
-    entries = struct.unpack(f"<{num_layers * 4}H", raw)
+    entries = struct.unpack("<8H", raw)
     canvas = Image.new("RGBA", (16, 16))
     offsets = [(0, 0), (8, 0), (0, 8), (8, 8)]
-    for layer in range(num_layers):
+    for layer in range(2):
         for q in range(4):
             val = entries[layer * 4 + q]
             t_idx = val & 0x03FF
@@ -178,7 +173,7 @@ def render_metatile(meta_id, pri_meta, sec_meta, pri_stride, sec_stride, pri_til
             tile_img = render_8x8(
                 t_idx, p_idx, xflip, yflip,
                 pri_tiles, sec_tiles, pals, num_pri_tiles,
-                transparent=(layer > 0),
+                transparent=(layer == 1),
             )
             canvas.alpha_composite(tile_img, offsets[q])
     return canvas
@@ -198,19 +193,16 @@ def build_metatile_cache(pri_dir, sec_dir, specs):
         sec_meta = b""
 
     num_pri_meta = specs["num_metatiles_primary"]
-    pri_stride = detect_stride(pri_meta, num_pri_meta, specs["default_stride"])
-    sec_stride = detect_stride(sec_meta, 1024 - num_pri_meta, specs["default_stride"])
-    print(f"Strides: primary={pri_stride}B ({pri_stride // 8} layers), secondary={sec_stride}B ({sec_stride // 8} layers)")
-
-    total_pri = len(pri_meta) // pri_stride
-    total_sec = len(sec_meta) // sec_stride
+    total_pri = len(pri_meta) // 16
+    total_sec = len(sec_meta) // 16
+    print(f"Tiles: pri={len(pri_tiles)} (mode={pri_img.mode}), sec={len(sec_tiles)} | Metatiles: pri={total_pri}, sec={total_sec}")
 
     cache = {}
     for m in range(total_pri):
-        cache[m] = render_metatile(m, pri_meta, sec_meta, pri_stride, sec_stride, pri_tiles, sec_tiles, pals, specs)
+        cache[m] = render_metatile(m, pri_meta, sec_meta, pri_tiles, sec_tiles, pals, specs)
     for m in range(total_sec):
         cache[num_pri_meta + m] = render_metatile(
-            num_pri_meta + m, pri_meta, sec_meta, pri_stride, sec_stride, pri_tiles, sec_tiles, pals, specs
+            num_pri_meta + m, pri_meta, sec_meta, pri_tiles, sec_tiles, pals, specs
         )
     return cache
 
