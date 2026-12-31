@@ -1,0 +1,47 @@
+name: Preview Maps (PNG)
+
+on:
+  workflow_dispatch:
+    inputs:
+      layout:
+        description: 'Layout ID, Name, or Folder (e.g., LittlerootTown, PalletTown, LAYOUT_SOOTOPOLIS_CITY)'
+        required: false
+        default: 'LittlerootTown'
+        type: string
+      show_grid:
+        description: 'Draw coordinate grid overlay'
+        required: false
+        default: true
+        type: boolean
+      include_tileset_ref:
+        description: 'Generate tileset reference sheet PNG'
+        required: false
+        default: true
+        type: boolean
+
+jobs:
+  render-previews:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      - name: Install Pillow
+        run: python3 -m pip install --quiet pillow
+
+      - name: Render Map & Tileset Previews
+        run: |
+          FLAGS=""
+          if [ "${{ github.event.inputs.show_grid }}" = "false" ]; then
+            FLAGS="$FLAGS --no-grid"
+          fi
+          if [ "${{ github.event.inputs.include_tileset_ref }}" = "false" ]; then
+            FLAGS="$FLAGS --no-ref"
+          fi
+          python3 tools/map_preview.py "${{ github.event.inputs.layout }}" $FLAGS
+
+      - name: Upload Map Preview PNGs
+        uses: actions/upload-artifact@v4
+        with:
+          name: map-preview-${{ github.event.inputs.layout }}
+          path: map_previews/*.png
