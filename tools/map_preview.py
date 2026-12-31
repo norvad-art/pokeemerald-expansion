@@ -155,9 +155,9 @@ def render_metatile(meta_id, pri_meta, sec_meta, pri_tiles, sec_tiles, pals, spe
 
     if len(raw) < 16:
         return Image.new("RGBA", (16, 16), (255, 0, 255, 255))
-
+        
     entries = struct.unpack("<8H", raw)
-    canvas = Image.new("RGBA", (16, 16))
+    canvas = Image.new("RGBA", (16, 16), pals[0][0])
     offsets = [(0, 0), (8, 0), (0, 8), (8, 8)]
     for layer in range(2):
         for q in range(4):
@@ -169,10 +169,11 @@ def render_metatile(meta_id, pri_meta, sec_meta, pri_tiles, sec_tiles, pals, spe
             tile_img = render_8x8(
                 t_idx, p_idx, xflip, yflip,
                 pri_tiles, sec_tiles, pals, num_pri_tiles,
-                transparent=(layer == 1),
+                transparent=True,
             )
             canvas.alpha_composite(tile_img, offsets[q])
     return canvas
+
 
 def build_metatile_cache(pri_dir, sec_dir, specs):
     is_frlg = specs["num_tiles_primary"] == 640
