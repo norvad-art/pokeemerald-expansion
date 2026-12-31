@@ -27,7 +27,7 @@ TILESET_DIR_OVERRIDES = {
     "gTileset_MtEmber": "mt_ember",
 }
 
-def tileset_symbol_to_dir(symbol, category):
+def tileset_symbol_to_dir(symbol, category, is_frlg=False):
     if not symbol or symbol == "0":
         return None
     if symbol in TILESET_DIR_OVERRIDES:
@@ -37,17 +37,19 @@ def tileset_symbol_to_dir(symbol, category):
         folder = re.sub(r"(?<!^)(?=[A-Z0-9])", "_", name).lower()
         folder = folder.replace("__", "_")
 
-    direct = Path("data/tilesets") / category / folder
-    if direct.exists():
-        return direct
-
     base = Path("data/tilesets") / category
     target_flat = folder.replace("_", "")
+
+    # Prefer _frlg folder first when layout_version is "frlg"
+    preferred = [f"{target_flat}frlg", target_flat] if is_frlg else [target_flat, f"{target_flat}frlg"]
+
     if base.exists():
-        for candidate in base.iterdir():
-            if candidate.is_dir() and candidate.name.replace("_", "") == target_flat:
-                return candidate
-    return direct
+        for want in preferred:
+            for candidate in base.iterdir():
+                if candidate.is_dir() and candidate.name.replace("_", "") == want:
+                    return candidate
+
+    return base / folder
 
 def get_version_specs(layout_version):
     if layout_version == "frlg":
@@ -302,9 +304,9 @@ if __name__ == "__main__":
     layout = find_layout(layouts_data, args.layout)
 
     version = layout.get("layout_version", "emerald")
-    pri_dir = tileset_symbol_to_dir(layout["primary_tileset"], "primary")
-    sec_dir = tileset_symbol_to_dir(layout["secondary_tileset"], "secondary")
-    specs = get_version_specs(version)
+    is_frlg = version == "frlg"
+    pri_dir = tileset_symbol_to_dir(layout["primary_tileset"], "primary", is_frlg=is_frlg)
+    sec_dir = tileset_symbol_to_dir(layout["secondary_tileset"], "secondary", is_frlg=is_frlg)
 
     print(f"Layout: {layout['id']} ({version}) | Primary: {pri_dir} | Secondary: {sec_dir}")
 
