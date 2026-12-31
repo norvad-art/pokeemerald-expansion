@@ -14,6 +14,14 @@ on:
         description: "Generate tileset metatile reference sheet"
         type: boolean
         default: true
+      show_hex_ids:
+        description: "Overlay metatile hex IDs on each grid cell"
+        type: boolean
+        default: false
+      upscale_2x:
+        description: "Upscale map preview to 2x (recommended when Hex IDs are enabled)"
+        type: boolean
+        default: false
 
 jobs:
   render-frlg-previews:
@@ -33,6 +41,12 @@ jobs:
           fi
           if [ "${{ github.event.inputs.tileset_ref }}" = "false" ]; then
             FLAGS="$FLAGS --no-tileset-ref"
+          fi
+          if [ "${{ github.event.inputs.show_hex_ids }}" = "true" ]; then
+            FLAGS="$FLAGS --show-hex-ids"
+          fi
+          if [ "${{ github.event.inputs.upscale_2x }}" = "true" ]; then
+            FLAGS="$FLAGS --upscale-2x"
           fi
           python3 tools/frlg_preview.py ${{ github.event.inputs.layout_ids }} $FLAGS
 
